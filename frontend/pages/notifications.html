@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <style>
+    .notif-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--space-6); flex-wrap:wrap; gap:var(--space-3); }
+    .notif-header h1 { font-size:var(--font-size-2xl); color:var(--gray-900); }
+    .notif-tabs { display:flex; gap:var(--space-2); background:var(--gray-100); border-radius:var(--radius-lg); padding:4px; margin-bottom:var(--space-6); width:fit-content; }
+    .notif-tab { padding:var(--space-2) var(--space-4); border-radius:var(--radius-md); font-size:var(--font-size-sm); font-weight:var(--font-weight-medium); color:var(--gray-600); cursor:pointer; transition:all var(--transition-fast); border:none; background:none; }
+    .notif-tab.active { background:var(--white); color:var(--primary); box-shadow:var(--shadow-sm); }
+    .notif-list { display:flex; flex-direction:column; gap:var(--space-3); }
+    .notif-item { background:var(--white); border-radius:var(--radius-xl); padding:var(--space-4) var(--space-6); display:flex; align-items:flex-start; gap:var(--space-4); box-shadow:var(--shadow-card); border-left:4px solid transparent; transition:all var(--transition-fast); cursor:pointer; }
+    .notif-item:hover { transform:translateX(4px); box-shadow:var(--shadow-md); }
+    .notif-item.unread { border-left-color:var(--primary); background:#f0f6ff; }
+    .notif-item.success { border-left-color:var(--success); }
+    .notif-item.warning { border-left-color:var(--warning); }
+    .notif-item.danger  { border-left-color:var(--danger); }
+    .notif-icon { width:44px; height:44px; border-radius:var(--radius-full); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .notif-icon.blue   { background:var(--primary-light); color:var(--primary); }
+    .notif-icon.green  { background:var(--success-light); color:var(--success); }
+    .notif-icon.yellow { background:var(--warning-light); color:var(--warning); }
+    .notif-icon.red    { background:var(--danger-light);  color:var(--danger);  }
+    .notif-body { flex:1; }
+    .notif-title { font-weight:var(--font-weight-semibold); color:var(--gray-900); margin-bottom:2px; }
+    .notif-desc  { font-size:var(--font-size-sm); color:var(--gray-600); line-height:1.5; }
+    .notif-time  { font-size:var(--font-size-xs); color:var(--gray-400); margin-top:4px; }
+    .notif-dot { width:8px; height:8px; border-radius:50%; background:var(--primary); flex-shrink:0; margin-top:6px; }
+    .notif-item:not(.unread) .notif-dot { opacity:0; }
+    .mark-all-btn { font-size:var(--font-size-sm); color:var(--primary); font-weight:var(--font-weight-medium); cursor:pointer; background:none; border:none; padding:var(--space-2) var(--space-3); border-radius:var(--radius-md); transition:background var(--transition-fast); }
+    .mark-all-btn:hover { background:var(--primary-light); }
+    .empty-state { text-align:center; padding:var(--space-16) var(--space-8); color:var(--gray-500); }
+    .empty-state svg { margin:0 auto var(--space-4); opacity:0.3; }
+  </style>
+</head>
+<body class="app-shell">
+<div id="toast-container"></div>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) {}
+AppShell.render({ title: 'Notifications', breadcrumb: 'Notifications' });
+
+const notifications = [
+  { id:1, type:'success', icon:'green', unread:true,  title:'Money Received',       desc:'You received KES 5,000 from James Mwangi.',                                         time:'2 minutes ago' },
+  { id:2, type:'',        icon:'blue',  unread:true,  title:'Security Alert',        desc:'New login detected from Chrome on MacBook Pro, Nairobi.',                           time:'1 hour ago' },
+  { id:3, type:'warning', icon:'yellow',unread:true,  title:'Low Balance Warning',   desc:'Your wallet balance is below KES 1,000. Top up to continue transacting.',           time:'3 hours ago' },
+  { id:4, type:'success', icon:'green', unread:false, title:'Transfer Successful',   desc:'KES 2,500 sent to Faith Wanjiku successfully.',                                      time:'Yesterday at 4:32 PM' },
+  { id:5, type:'',        icon:'blue',  unread:false, title:'2FA Enabled',           desc:'Two-factor authentication has been enabled on your account.',                       time:'Yesterday at 2:10 PM' },
+  { id:6, type:'danger',  icon:'red',   unread:false, title:'Failed Transaction',    desc:'Transaction of KES 10,000 to unknown recipient failed. Funds not deducted.',        time:'2 days ago' },
+  { id:7, type:'success', icon:'green', unread:false, title:'Money Received',        desc:'You received KES 15,000 from Employer Payroll.',                                    time:'3 days ago' },
+  { id:8, type:'',        icon:'blue',  unread:false, title:'Profile Updated',       desc:'Your profile information was updated successfully.',                                time:'4 days ago' },
+];
+
+const iconSVG = {
+  green:  `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>`,
+  blue:   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  yellow: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>`,
+  red:    `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+};
+
+let activeTab = 'all';
+
+function renderNotifications() {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+  const filtered = activeTab === 'unread' ? notifications.filter(n => n.unread) : notifications;
+  const unreadCount = notifications.filter(n => n.unread).length;
+  content.innerHTML = `
+    <div class="notif-header">
+      <h1>Notifications</h1>
+      <button class="mark-all-btn" onclick="markAllRead()">Mark all as read</button>
+    </div>
+    <div class="notif-tabs">
+      <button class="notif-tab ${activeTab==='all'?'active':''}" onclick="switchTab('all')">All (${notifications.length})</button>
+      <button class="notif-tab ${activeTab==='unread'?'active':''}" onclick="switchTab('unread')">Unread (${unreadCount})</button>
+    </div>
+    <div class="notif-list">
+      ${filtered.length === 0
+        ? `<div class="empty-state">
+             <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+             <p style="font-size:1.1rem;font-weight:600;color:var(--gray-700);margin-bottom:4px;">All caught up!</p>
+             <p>No unread notifications.</p>
+           </div>`
+        : filtered.map(n => `
+          <div class="notif-item ${n.unread?'unread':''} ${n.type}" onclick="markRead(${n.id})">
+            <div class="notif-icon ${n.icon}">${iconSVG[n.icon]}</div>
+            <div class="notif-body">
+              <div class="notif-title">${n.title}</div>
+              <div class="notif-desc">${n.desc}</div>
+              <div class="notif-time">${n.time}</div>
+            </div>
+            <div class="notif-dot"></div>
+          </div>`).join('')
+      }
+    </div>`;
+}
+
+function switchTab(tab) { activeTab = tab; renderNotifications(); }
+function markRead(id) { const n = notifications.find(n => n.id===id); if(n){ n.unread=false; renderNotifications(); } }
+function markAllRead() { notifications.forEach(n => n.unread=false); renderNotifications(); UI.Toast.success('Done','All notifications marked as read.'); }
+
+setTimeout(renderNotifications, 100);
+</script>
+</body>
+</html>
