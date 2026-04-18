@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="description" content="SecurePay - Secure mobile wallet login" />
+  <title>Sign In | SecurePay</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="frontend/css/variables.css" />
+  <link rel="stylesheet" href="frontend/css/global.css" />
+  <link rel="stylesheet" href="frontend/css/components.css" />
+  <link rel="stylesheet" href="frontend/css/auth.css" />
+</head>
+<body>
+
+<div class="auth-page">
+
+  <!-- ── Left Branding Panel ── -->
+  <div class="auth-brand-panel">
+    <div class="auth-brand-content">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="2" ry="2"/>
+            <line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <span class="auth-logo-text">SecurePay</span>
+      </div>
+
+      <h1 class="auth-brand-title">Your Money,<br/>Secured & Fast.</h1>
+      <p class="auth-brand-subtitle">
+        Enterprise-grade security meets effortless payments.
+        Send money to anyone, anywhere — instantly.
+      </p>
+
+      <div class="auth-features">
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="auth-feature-text">Military-grade AES-256 encryption</span>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <span class="auth-feature-text">Instant P2P transfers, 24/7</span>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="auth-feature-text">Two-factor authentication (2FA)</span>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <span class="auth-feature-text">Real-time fraud detection</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Right Form Panel ── -->
+  <div class="auth-form-panel">
+    <div class="auth-form-header">
+      <h2 class="auth-form-title">Welcome back</h2>
+      <p class="auth-form-subtitle">Sign in to your SecurePay account</p>
+    </div>
+
+    <form id="login-form" novalidate autocomplete="off">
+
+      <!-- Email -->
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address <span class="required">*</span></label>
+        <div class="input-wrapper">
+          <span class="input-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+              <polyline points="22,6 12,13 2,6"/>
+            </svg>
+          </span>
+          <input
+            type="email" id="email" name="email"
+            class="form-input has-icon-left"
+            placeholder="you@example.com"
+            autocomplete="email"
+            inputmode="email"
+            required
+          />
+        </div>
+        <span id="email-error" class="form-error-msg hidden"></span>
+      </div>
+
+      <!-- Password -->
+      <div class="form-group">
+        <label class="form-label" for="password">
+          Password <span class="required">*</span>
+          <a href="frontend/pages/forgot-password.html" style="float:right;font-weight:500;font-size:0.8rem;">Forgot password?</a>
+        </label>
+        <div class="input-wrapper">
+          <span class="input-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </span>
+          <input
+            type="password" id="password" name="password"
+            class="form-input has-icon-left has-icon-right"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+          <button type="button" class="input-icon-right" data-toggle-password="password" aria-label="Toggle password visibility">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <span id="password-error" class="form-error-msg hidden"></span>
+      </div>
+
+      <!-- Remember me -->
+      <div class="form-group" style="margin-bottom: var(--space-6);">
+        <label class="form-checkbox-group">
+          <input type="checkbox" id="remember-me" />
+          <span style="font-size: var(--font-size-sm); color: var(--gray-600);">Keep me signed in</span>
+        </label>
+      </div>
+
+      <!-- General error -->
+      <div id="login-error" class="hidden" style="
+        background: var(--danger-light); color: var(--danger);
+        padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg);
+        font-size: var(--font-size-sm); margin-bottom: var(--space-4);
+        display: flex; align-items: center; gap: var(--space-2);
+      ">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+        <span id="login-error-text"></span>
+      </div>
+
+      <button type="submit" id="login-btn" class="btn btn-primary btn-full btn-lg">
+        <span class="btn-text">Sign In</span>
+      </button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <p class="auth-footer-link">
+      Don't have an account? <a href="frontend/pages/register.html">Create one — it's free</a>
+    </p>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Scripts -->
+<script src="frontend/js/api.js"></script>
+<script src="frontend/js/validation.js"></script>
+<script src="frontend/js/ui.js"></script>
+<script>
+  // Redirect if already logged in
+  if (API.Auth.isAuthenticated()) {
+    window.location.href = 'frontend/pages/dashboard.html';
+  }
+
+  UI.initPasswordToggles();
+
+  const form    = document.getElementById('login-form');
+  const loginBtn = document.getElementById('login-btn');
+  const errBox  = document.getElementById('login-error');
+  const errText = document.getElementById('login-error-text');
+
+  function showFormError(msg) {
+    errText.textContent = msg;
+    errBox.classList.remove('hidden');
+  }
+  function hideFormError() { errBox.classList.add('hidden'); }
+
+  // Real-time validation
+  document.getElementById('email').addEventListener('blur', (e) => {
+    Validator.validateField(e.target, [
+      Validator.rules.required(e.target.value, 'Email'),
+      Validator.rules.email(Validator.sanitize.email(e.target.value))
+    ]);
+  });
+  document.getElementById('password').addEventListener('blur', (e) => {
+    Validator.validateField(e.target, [Validator.rules.required(e.target.value, 'Password')]);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideFormError();
+
+    if (!Validator.forms.login(form)) return;
+
+    const email    = Validator.sanitize.email(document.getElementById('email').value);
+    const password = document.getElementById('password').value;
+
+    UI.Btn.setLoading(loginBtn, 'Signing in...');
+
+    try {
+      const data = await API.Auth.login({ email, password });
+
+      // If 2FA required
+      if (data.requires2FA) {
+        sessionStorage.setItem('sp_temp_user_id', data.userId);
+        window.location.href = 'frontend/pages/verify-2fa.html';
+        return;
+      }
+
+      UI.Toast.success('Welcome back!', `Signed in as ${email}`);
+      setTimeout(() => {
+        window.location.href = 'frontend/pages/dashboard.html';
+      }, 500);
+
+    } catch (err) {
+      UI.Btn.reset(loginBtn);
+      showFormError(err.message || 'Login failed. Please try again.');
+    }
+  });
+</script>
+
+</body>
+</html>

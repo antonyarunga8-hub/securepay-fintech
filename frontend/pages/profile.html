@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/profile.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) {}
+AppShell.render({ title: 'Profile', breadcrumb: 'My Profile' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  content.innerHTML = `
+    <!-- Profile Header Card -->
+    <div class="profile-header-card">
+      <div class="profile-avatar-wrap">
+        <div class="avatar avatar-xl" id="profile-avatar-initials" style="background:rgba(255,255,255,0.2);font-size:1.8rem;border:3px solid rgba(255,255,255,0.3);">—</div>
+        <div class="profile-avatar-edit" title="Change photo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="profile-info">
+        <div class="profile-name" id="ph-name">—</div>
+        <div class="profile-email" id="ph-email">—</div>
+        <div class="profile-badges">
+          <div class="profile-badge-chip">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Verified Account
+          </div>
+          <div class="profile-badge-chip" id="ph-role-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            —
+          </div>
+          <div class="profile-badge-chip" id="ph-2fa-badge" style="display:none;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            2FA Enabled
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-grid equal">
+      <!-- Edit Profile Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Personal Information</div>
+          <button class="btn btn-outline btn-sm" id="edit-toggle-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            Edit
+          </button>
+        </div>
+
+        <form id="profile-form" novalidate>
+          <div class="profile-grid">
+            <div class="form-group">
+              <label class="form-label" for="p-fullname">Full Name</label>
+              <input type="text" id="p-fullname" class="form-input" disabled />
+              <span id="p-fullname-error" class="form-error-msg hidden"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="p-email">Email Address</label>
+              <input type="email" id="p-email" class="form-input" disabled />
+              <span id="p-email-error" class="form-error-msg hidden"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="p-phone">Phone Number</label>
+              <input type="tel" id="p-phone" class="form-input" disabled />
+              <span id="p-phone-error" class="form-error-msg hidden"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="p-role">Account Role</label>
+              <input type="text" id="p-role" class="form-input" disabled readonly />
+            </div>
+          </div>
+
+          <div id="profile-action-btns" class="hidden" style="display:none;">
+            <div style="display:flex;gap:var(--space-3);">
+              <button type="button" class="btn btn-outline" id="cancel-edit-btn">Cancel</button>
+              <button type="submit" id="save-profile-btn" class="btn btn-primary">
+                <span class="btn-text">Save Changes</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Account Stats -->
+      <div>
+        <div class="card" style="margin-bottom:var(--space-5);">
+          <div class="card-title" style="margin-bottom:var(--space-4);">Account Summary</div>
+          <div style="display:flex;flex-direction:column;gap:var(--space-4);">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) 0;border-bottom:1px solid var(--gray-100);">
+              <span style="font-size:var(--font-size-sm);color:var(--gray-500);">Wallet Balance</span>
+              <span style="font-weight:700;color:var(--primary);" id="acc-balance">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) 0;border-bottom:1px solid var(--gray-100);">
+              <span style="font-size:var(--font-size-sm);color:var(--gray-500);">Total Sent</span>
+              <span style="font-weight:600;color:var(--danger);" id="acc-sent">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) 0;border-bottom:1px solid var(--gray-100);">
+              <span style="font-size:var(--font-size-sm);color:var(--gray-500);">Total Received</span>
+              <span style="font-weight:600;color:var(--success);" id="acc-received">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) 0;">
+              <span style="font-size:var(--font-size-sm);color:var(--gray-500);">Member Since</span>
+              <span style="font-weight:600;" id="acc-joined">—</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="settings.html" class="card" style="display:block;text-decoration:none;transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+          <div style="display:flex;align-items:center;gap:var(--space-4);">
+            <div style="width:44px;height:44px;background:var(--primary-light);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div style="font-weight:600;font-size:var(--font-size-sm);">Security Settings</div>
+              <div style="font-size:var(--font-size-xs);color:var(--gray-500);">Manage 2FA, password & sessions</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="2" style="margin-left:auto;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </a>
+      </div>
+    </div>
+  `;
+
+  // Load profile
+  let profileData = {};
+  let isEditing = false;
+
+  async function loadProfile() {
+    try {
+      profileData = await API.User.getProfile();
+      populateProfile(profileData);
+    } catch {
+      const cached = API.UserStore.get();
+      if (cached) populateProfile(cached);
+    }
+
+    try {
+      const [wallet, analytics] = await Promise.allSettled([
+        API.Wallet.getBalance(),
+        API.Analytics.getSummary('all')
+      ]);
+      if (wallet.status === 'fulfilled') {
+        document.getElementById('acc-balance').textContent = UI.Format.currency(wallet.value.balance || 0);
+      }
+      if (analytics.status === 'fulfilled') {
+        document.getElementById('acc-sent').textContent     = UI.Format.currency(analytics.value.total_out || 0);
+        document.getElementById('acc-received').textContent = UI.Format.currency(analytics.value.total_in  || 0);
+      }
+    } catch {}
+  }
+
+  function populateProfile(user) {
+    document.getElementById('p-fullname').value = user.full_name || user.name || '';
+    document.getElementById('p-email').value    = user.email || '';
+    document.getElementById('p-phone').value    = user.phone || '';
+    document.getElementById('p-role').value     = user.role ? (user.role.charAt(0).toUpperCase() + user.role.slice(1)) : 'User';
+
+    document.getElementById('ph-name').textContent  = user.full_name || user.name || '—';
+    document.getElementById('ph-email').textContent = user.email || '—';
+    document.getElementById('ph-role-badge').querySelector('span')?.remove();
+    document.getElementById('ph-role-badge').innerHTML += ` ${document.getElementById('p-role').value}`;
+    document.getElementById('profile-avatar-initials').textContent = UI.Format.initials(user.full_name || user.name || 'U');
+
+    if (user.twofa_enabled) document.getElementById('ph-2fa-badge').style.display = 'flex';
+    if (user.created_at) document.getElementById('acc-joined').textContent = UI.Format.date(user.created_at);
+  }
+
+  loadProfile();
+
+  // Edit toggle
+  const editBtn    = document.getElementById('edit-toggle-btn');
+  const cancelBtn  = document.getElementById('cancel-edit-btn');
+  const actionBtns = document.getElementById('profile-action-btns');
+  const inputs     = ['p-fullname', 'p-phone'].map(id => document.getElementById(id));
+
+  editBtn.addEventListener('click', () => {
+    isEditing = true;
+    inputs.forEach(i => { i.disabled = false; i.classList.add('form-input'); });
+    actionBtns.style.display = 'flex';
+    editBtn.style.display = 'none';
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    isEditing = false;
+    inputs.forEach(i => { i.disabled = true; i.classList.remove('error', 'success'); });
+    actionBtns.style.display = 'none';
+    editBtn.style.display = '';
+    populateProfile(profileData);
+  });
+
+  document.getElementById('profile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nameEl  = document.getElementById('p-fullname');
+    const phoneEl = document.getElementById('p-phone');
+
+    const v1 = Validator.validateField(nameEl, [Validator.rules.required(nameEl.value, 'Full name'), Validator.rules.minLength(nameEl.value, 3, 'Full name')]);
+    const v2 = Validator.validateField(phoneEl, [Validator.rules.required(phoneEl.value, 'Phone'), Validator.rules.phone(phoneEl.value)]);
+    if (!v1 || !v2) return;
+
+    const saveBtn = document.getElementById('save-profile-btn');
+    UI.Btn.setLoading(saveBtn, 'Saving…');
+
+    try {
+      const updated = await API.User.updateProfile({
+        full_name: Validator.sanitize.text(nameEl.value),
+        phone:     Validator.sanitize.text(phoneEl.value)
+      });
+      profileData = { ...profileData, ...updated };
+      API.UserStore.set(profileData);
+      populateProfile(profileData);
+      isEditing = false;
+      inputs.forEach(i => { i.disabled = true; i.classList.remove('error', 'success'); });
+      actionBtns.style.display = 'none';
+      editBtn.style.display = '';
+      UI.Toast.success('Profile updated!', 'Your information has been saved.');
+    } catch (err) {
+      UI.Toast.error('Update failed', err.message || 'Please try again.');
+    } finally {
+      UI.Btn.reset(saveBtn);
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>

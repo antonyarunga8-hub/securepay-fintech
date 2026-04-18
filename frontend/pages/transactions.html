@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transactions | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) {}
+AppShell.render({ title: 'Transactions', breadcrumb: 'Transaction History' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  content.innerHTML = `
+    <div class="card">
+      <!-- Controls -->
+      <div class="table-controls">
+        <div class="table-search">
+          <span class="table-search-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <input type="text" id="search-input" placeholder="Search by name, email, description…" />
+        </div>
+        <div class="table-filters">
+          <button class="filter-chip active" data-filter="all">All</button>
+          <button class="filter-chip" data-filter="credit">Money In</button>
+          <button class="filter-chip" data-filter="debit">Money Out</button>
+          <button class="filter-chip" data-filter="pending">Pending</button>
+          <button class="filter-chip" data-filter="failed">Failed</button>
+        </div>
+        <div style="display:flex;gap:var(--space-2);">
+          <select id="date-filter" class="form-select" style="width:160px;">
+            <option value="all">All Time</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d" selected>Last 30 Days</option>
+            <option value="90d">Last 3 Months</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="tx-loading" style="display:flex;justify-content:center;padding:var(--space-12);">
+        <div class="spinner"></div>
+      </div>
+
+      <!-- Empty state -->
+      <div id="tx-empty" class="hidden text-center" style="padding:var(--space-12);color:var(--gray-400);">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="margin:0 auto var(--space-4);">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.32"/>
+        </svg>
+        <p style="font-size:var(--font-size-sm);">No transactions found for the selected filters.</p>
+      </div>
+
+      <!-- Table -->
+      <div id="tx-table-wrap" class="hidden">
+        <table class="transactions-table w-full">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Counterparty</th>
+              <th>Date & Time</th>
+              <th>Status</th>
+              <th style="text-align:right;">Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tx-tbody"></tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+
+    <!-- Transaction Detail Modal -->
+    <div class="modal-backdrop hidden" id="tx-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <span class="modal-title">Transaction Details</span>
+          <button class="modal-close" onclick="document.getElementById('tx-modal').classList.add('hidden');">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body" id="tx-modal-body">Loading…</div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="document.getElementById('tx-modal').classList.add('hidden');">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // State
+  let allTxs = [], currentPage = 1;
+  const PER_PAGE = 15;
+  let activeFilter = 'all', searchQuery = '', dateFilter = '30d';
+
+  await loadTransactions();
+
+  async function loadTransactions() {
+    document.getElementById('tx-loading').style.display = 'flex';
+    document.getElementById('tx-table-wrap').classList.add('hidden');
+    document.getElementById('tx-empty').classList.add('hidden');
+
+    try {
+      const data = await API.Transactions.getHistory({ period: dateFilter, limit: 200 });
+      allTxs = data.transactions || data.data || [];
+      currentPage = 1;
+      render();
+    } catch (err) {
+      UI.Toast.error('Error', 'Could not load transactions.');
+    } finally {
+      document.getElementById('tx-loading').style.display = 'none';
+    }
+  }
+
+  function getFiltered() {
+    return allTxs.filter(tx => {
+      const matchFilter =
+        activeFilter === 'all'     ? true :
+        activeFilter === 'credit'  ? tx.type === 'credit' :
+        activeFilter === 'debit'   ? tx.type === 'debit'  :
+        tx.status === activeFilter;
+
+      const q = searchQuery.toLowerCase();
+      const matchSearch = !q ||
+        (tx.recipient_name || '').toLowerCase().includes(q) ||
+        (tx.sender_name    || '').toLowerCase().includes(q) ||
+        (tx.description    || '').toLowerCase().includes(q) ||
+        (tx.id             || '').toLowerCase().includes(q);
+
+      return matchFilter && matchSearch;
+    });
+  }
+
+  function render() {
+    const filtered = getFiltered();
+    const total = filtered.length;
+    const pages = Math.ceil(total / PER_PAGE);
+    const slice = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+    if (slice.length === 0) {
+      document.getElementById('tx-empty').classList.remove('hidden');
+      document.getElementById('tx-table-wrap').classList.add('hidden');
+      return;
+    }
+
+    document.getElementById('tx-empty').classList.add('hidden');
+    document.getElementById('tx-table-wrap').classList.remove('hidden');
+
+    const tbody = document.getElementById('tx-tbody');
+    tbody.innerHTML = slice.map(tx => {
+      const isCredit = tx.type === 'credit';
+      const statusClass = { completed: 'success', pending: 'warning', failed: 'danger' }[tx.status] || 'gray';
+      const party = isCredit ? (tx.sender_name || tx.sender_email || '—') : (tx.recipient_name || tx.recipient_email || '—');
+      return `
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="tx-type-icon ${isCredit ? 'credit' : 'debit'}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  ${isCredit
+                    ? '<polyline points="18 15 12 9 6 15"/>'
+                    : '<polyline points="6 9 12 15 18 9"/>'}
+                </svg>
+              </div>
+              <span style="font-size:var(--font-size-xs);font-weight:600;color:${isCredit ? 'var(--success)' : 'var(--danger)'}">
+                ${isCredit ? 'In' : 'Out'}
+              </span>
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:var(--font-size-sm);">${tx.description || 'Transfer'}</div>
+            <div style="font-size:10px;color:var(--gray-400);">ID: ${(tx.id || '—').slice(0, 12)}…</div>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="avatar avatar-sm" style="background:var(--primary);">${UI.Format.initials(party)}</div>
+              <span style="font-size:var(--font-size-sm);">${party}</span>
+            </div>
+          </td>
+          <td style="font-size:var(--font-size-xs);color:var(--gray-500);">${UI.Format.datetime(tx.created_at || tx.date)}</td>
+          <td><span class="badge badge-${statusClass}">${tx.status || 'completed'}</span></td>
+          <td style="text-align:right;">
+            <span class="tx-amount ${isCredit ? 'credit' : 'debit'}">
+              ${isCredit ? '+' : '-'}${UI.Format.currency(tx.amount)}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-ghost btn-sm view-tx-btn" data-id="${tx.id}" title="Details">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    // Pagination
+    const pag = document.getElementById('pagination');
+    if (pages <= 1) { pag.innerHTML = ''; return; }
+
+    let pagHtml = `
+      <button class="page-btn" id="pag-prev" ${currentPage === 1 ? 'disabled' : ''}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+    `;
+    for (let i = 1; i <= pages; i++) {
+      if (i === 1 || i === pages || Math.abs(i - currentPage) <= 1) {
+        pagHtml += `<button class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      } else if (Math.abs(i - currentPage) === 2) {
+        pagHtml += `<span style="display:flex;align-items:center;padding:0 4px;color:var(--gray-400);">…</span>`;
+      }
+    }
+    pagHtml += `
+      <button class="page-btn" id="pag-next" ${currentPage === pages ? 'disabled' : ''}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <span style="font-size:var(--font-size-xs);color:var(--gray-500);margin-left:var(--space-2);">${total} total</span>
+    `;
+    pag.innerHTML = pagHtml;
+
+    pag.querySelectorAll('[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => { currentPage = parseInt(btn.dataset.page); render(); });
+    });
+    document.getElementById('pag-prev')?.addEventListener('click', () => { if (currentPage > 1) { currentPage--; render(); } });
+    document.getElementById('pag-next')?.addEventListener('click', () => { if (currentPage < pages) { currentPage++; render(); } });
+
+    // View detail buttons
+    tbody.querySelectorAll('.view-tx-btn').forEach(btn => {
+      btn.addEventListener('click', () => openTxModal(btn.dataset.id));
+    });
+  }
+
+  // Filters
+  document.querySelectorAll('[data-filter]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('[data-filter]').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter = chip.dataset.filter;
+      currentPage = 1;
+      render();
+    });
+  });
+
+  // Search (debounced)
+  let searchTimer;
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      searchQuery = Validator.sanitize.text(e.target.value);
+      currentPage = 1;
+      render();
+    }, 300);
+  });
+
+  // Date filter
+  document.getElementById('date-filter').addEventListener('change', (e) => {
+    dateFilter = e.target.value;
+    loadTransactions();
+  });
+
+  // TX Detail Modal
+  async function openTxModal(id) {
+    const modal = document.getElementById('tx-modal');
+    const body  = document.getElementById('tx-modal-body');
+    modal.classList.remove('hidden');
+    body.innerHTML = '<div style="display:flex;justify-content:center;padding:var(--space-8);"><div class="spinner"></div></div>';
+
+    try {
+      const tx = await API.Transactions.getById(id);
+      const isCredit = tx.type === 'credit';
+      const statusClass = { completed: 'success', pending: 'warning', failed: 'danger' }[tx.status] || 'gray';
+
+      body.innerHTML = `
+        <div style="text-align:center;margin-bottom:var(--space-5);">
+          <div class="tx-type-icon ${isCredit ? 'credit' : 'debit'}" style="width:56px;height:56px;margin:0 auto var(--space-3);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              ${isCredit ? '<polyline points="18 15 12 9 6 15"/>' : '<polyline points="6 9 12 15 18 9"/>'}
+            </svg>
+          </div>
+          <div style="font-size:var(--font-size-2xl);font-weight:700;color:${isCredit ? 'var(--success)' : 'var(--danger)'};">
+            ${isCredit ? '+' : '-'}${UI.Format.currency(tx.amount)}
+          </div>
+          <span class="badge badge-${statusClass}" style="margin-top:8px;">${tx.status || 'completed'}</span>
+        </div>
+        <div class="review-card">
+          <div class="review-row"><span class="review-row-label">Transaction ID</span><span class="review-row-value" style="font-family:monospace;font-size:12px;">${tx.id}</span></div>
+          <div class="review-row"><span class="review-row-label">${isCredit ? 'From' : 'To'}</span><span class="review-row-value">${isCredit ? (tx.sender_name || tx.sender_email || '—') : (tx.recipient_name || tx.recipient_email || '—')}</span></div>
+          <div class="review-row"><span class="review-row-label">Description</span><span class="review-row-value">${tx.description || '—'}</span></div>
+          <div class="review-row"><span class="review-row-label">Date & Time</span><span class="review-row-value">${UI.Format.datetime(tx.created_at || tx.date)}</span></div>
+          <div class="review-row"><span class="review-row-label">IP Address</span><span class="review-row-value">${tx.ip_address || '—'}</span></div>
+          ${tx.fraud_flag ? '<div class="review-row"><span class="review-row-label" style="color:var(--danger);">⚠ Fraud Flag</span><span class="review-row-value" style="color:var(--danger);">Flagged for review</span></div>' : ''}
+        </div>
+      `;
+    } catch {
+      body.innerHTML = '<p style="text-align:center;color:var(--gray-500);">Could not load transaction details.</p>';
+    }
+  }
+
+  document.getElementById('tx-modal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('tx-modal')) {
+      document.getElementById('tx-modal').classList.add('hidden');
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/profile.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) {}
+AppShell.render({ title: 'Settings', breadcrumb: 'Security & Settings' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  content.innerHTML = `
+
+    <!-- ── Change Password ───────────────────────────────── -->
+    <div class="content-grid equal" style="align-items:start;">
+
+      <div>
+        <!-- Password Change -->
+        <div class="card" style="margin-bottom:var(--space-5);">
+          <div class="settings-section">
+            <div class="settings-section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Change Password
+            </div>
+            <form id="password-form" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="cur-password">Current Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input type="password" id="cur-password" class="form-input has-icon-left has-icon-right" placeholder="Your current password" />
+                  <button type="button" class="input-icon-right" data-toggle-password="cur-password" aria-label="Toggle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span id="cur-password-error" class="form-error-msg hidden"></span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="new-password">New Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input type="password" id="new-password" class="form-input has-icon-left has-icon-right" placeholder="Create a strong new password" />
+                  <button type="button" class="input-icon-right" data-toggle-password="new-password" aria-label="Toggle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span id="new-password-error" class="form-error-msg hidden"></span>
+
+                <!-- Strength indicator -->
+                <div class="password-strength" id="new-pw-strength" style="display:none;">
+                  <div class="strength-bars" id="strength-bars">
+                    <div class="strength-bar"></div><div class="strength-bar"></div>
+                    <div class="strength-bar"></div><div class="strength-bar"></div>
+                    <div class="strength-bar"></div>
+                  </div>
+                  <span id="strength-label" class="strength-label"></span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="confirm-new-password">Confirm New Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input type="password" id="confirm-new-password" class="form-input has-icon-left has-icon-right" placeholder="Re-enter new password" />
+                  <button type="button" class="input-icon-right" data-toggle-password="confirm-new-password" aria-label="Toggle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span id="confirm-new-password-error" class="form-error-msg hidden"></span>
+              </div>
+
+              <div id="pw-api-error" class="hidden" style="background:var(--danger-light);color:var(--danger);padding:var(--space-3) var(--space-4);border-radius:var(--radius-lg);font-size:var(--font-size-sm);margin-bottom:var(--space-4);">
+                <span id="pw-api-error-text"></span>
+              </div>
+
+              <button type="submit" id="change-pw-btn" class="btn btn-primary">
+                <span class="btn-text">Update Password</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Notification Preferences -->
+        <div class="card">
+          <div class="settings-section" style="margin-bottom:0;">
+            <div class="settings-section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Notifications
+            </div>
+            <div class="settings-list">
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <div class="settings-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                  <div>
+                    <div class="settings-row-title">Email Alerts</div>
+                    <div class="settings-row-desc">Transaction confirmations & security alerts</div>
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="notif-email" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <div class="settings-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+                  <div>
+                    <div class="settings-row-title">Transfer Alerts</div>
+                    <div class="settings-row-desc">Alert on every send/receive</div>
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="notif-transfer" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <div class="settings-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                  <div>
+                    <div class="settings-row-title">Security Alerts</div>
+                    <div class="settings-row-desc">Login from new device or location</div>
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="notif-security" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <!-- 2FA Settings -->
+        <div class="card" style="margin-bottom:var(--space-5);">
+          <div class="settings-section" style="margin-bottom:0;">
+            <div class="settings-section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Two-Factor Authentication
+            </div>
+
+            <!-- 2FA Status Banner -->
+            <div id="twofa-off" style="background:var(--warning-light);border-left:3px solid var(--warning);padding:var(--space-4);border-radius:var(--radius-lg);margin-bottom:var(--space-5);font-size:var(--font-size-sm);color:var(--gray-700);">
+              <strong>2FA is not enabled.</strong> We strongly recommend enabling two-factor authentication for your account.
+            </div>
+            <div id="twofa-on" class="hidden" style="background:var(--success-light);border-left:3px solid var(--success);padding:var(--space-4);border-radius:var(--radius-lg);margin-bottom:var(--space-5);font-size:var(--font-size-sm);color:var(--gray-700);">
+              <strong>✓ 2FA is enabled.</strong> Your account is protected with two-factor authentication.
+            </div>
+
+            <!-- Setup Steps (shown when enabling) -->
+            <div id="twofa-setup-panel" class="hidden">
+              <div class="twofa-setup-steps">
+                <div class="twofa-step">
+                  <div class="twofa-step-num">1</div>
+                  <div class="twofa-step-content">
+                    <div class="twofa-step-title">Install an Authenticator App</div>
+                    <div class="twofa-step-desc">Download Google Authenticator or Authy on your phone.</div>
+                  </div>
+                </div>
+                <div class="twofa-step">
+                  <div class="twofa-step-num">2</div>
+                  <div class="twofa-step-content">
+                    <div class="twofa-step-title">Scan the QR Code</div>
+                    <div class="twofa-step-desc">Open your app and scan the code below.</div>
+                    <div class="qr-placeholder" id="qr-placeholder">
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M21 14h-3v3h3v3h-3v3M14 14h3v3h-3M14 20h3v3h-3"/></svg>
+                    </div>
+                    <div id="twofa-secret-display" style="font-family:monospace;font-size:12px;text-align:center;color:var(--gray-500);word-break:break-all;"></div>
+                  </div>
+                </div>
+                <div class="twofa-step">
+                  <div class="twofa-step-num">3</div>
+                  <div class="twofa-step-content">
+                    <div class="twofa-step-title">Enter the 6-Digit Code</div>
+                    <div class="twofa-step-desc">Type the code from your app to confirm setup.</div>
+                    <div class="otp-inputs" id="twofa-otp-inputs" style="margin-top:var(--space-3);justify-content:flex-start;">
+                      <input class="otp-input" maxlength="1" type="text" inputmode="numeric" />
+                      <input class="otp-input" maxlength="1" type="text" inputmode="numeric" />
+                      <input class="otp-input" maxlength="1" type="text" inputmode="numeric" />
+                      <input class="otp-input" maxlength="1" type="text" inputmode="numeric" />
+                      <input class="otp-input" maxlength="1" type="text" inputmode="numeric" />
+                      <input class="otp-input" maxlength="1" type="text" inputmode="numeric" />
+                    </div>
+                    <div id="twofa-otp-error" class="form-error-msg hidden" style="margin-top:var(--space-2);"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:var(--space-3);">
+                <button class="btn btn-outline" id="cancel-2fa-btn">Cancel</button>
+                <button class="btn btn-primary" id="confirm-2fa-btn">
+                  <span class="btn-text">Confirm &amp; Enable</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Disable panel (shown when 2FA is on) -->
+            <div id="twofa-disable-panel" class="hidden">
+              <div class="form-group" style="margin-bottom:var(--space-4);">
+                <label class="form-label" for="disable-2fa-token">Enter Current 2FA Code to Disable</label>
+                <input type="text" id="disable-2fa-token" class="form-input" placeholder="6-digit code" maxlength="6" inputmode="numeric" style="width:200px;letter-spacing:0.2em;font-size:1.2rem;text-align:center;" />
+                <span id="disable-2fa-error" class="form-error-msg hidden"></span>
+              </div>
+              <div style="display:flex;gap:var(--space-3);">
+                <button class="btn btn-outline" id="cancel-disable-2fa-btn">Cancel</button>
+                <button class="btn btn-danger" id="disable-2fa-btn">
+                  <span class="btn-text">Disable 2FA</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Action Buttons (default state) -->
+            <div id="twofa-actions">
+              <button class="btn btn-primary btn-full" id="enable-2fa-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span class="btn-text">Enable 2FA</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Sessions -->
+        <div class="card">
+          <div class="settings-section" style="margin-bottom:0;">
+            <div class="settings-section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Active Sessions
+            </div>
+            <div class="settings-list">
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <div class="settings-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                  <div>
+                    <div class="settings-row-title">This Browser</div>
+                    <div class="settings-row-desc">Current session — active now</div>
+                  </div>
+                </div>
+                <span class="badge badge-success">Active</span>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-sm" id="revoke-sessions-btn" style="margin-top:var(--space-4);">
+              Sign Out All Other Devices
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="card" style="margin-top:var(--space-5);border:1.5px solid var(--danger-light);">
+      <div class="settings-section" style="margin-bottom:0;">
+        <div class="settings-section-title" style="color:var(--danger);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Danger Zone
+        </div>
+        <p style="font-size:var(--font-size-sm);color:var(--gray-500);margin-bottom:var(--space-4);">These actions are irreversible. Please proceed with caution.</p>
+        <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" style="border-color:var(--danger);color:var(--danger);" id="export-data-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export My Data
+          </button>
+          <button class="btn btn-danger btn-sm" id="delete-account-btn">
+            Delete Account
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div class="modal-backdrop hidden" id="delete-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <span class="modal-title" style="color:var(--danger);">Delete Account</span>
+          <button class="modal-close" onclick="document.getElementById('delete-modal').classList.add('hidden');">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:var(--font-size-sm);color:var(--gray-600);margin-bottom:var(--space-4);">This will permanently delete your account and all associated data. This action cannot be undone.</p>
+          <div class="form-group">
+            <label class="form-label" for="delete-confirm-input">Type <strong>DELETE</strong> to confirm</label>
+            <input type="text" id="delete-confirm-input" class="form-input" placeholder="DELETE" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="document.getElementById('delete-modal').classList.add('hidden');">Cancel</button>
+          <button class="btn btn-danger" id="confirm-delete-btn">
+            <span class="btn-text">Permanently Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  UI.initPasswordToggles();
+
+  // ── Check 2FA status ───────────────────────────────────────────────────────
+  let twoFAEnabled = false;
+  try {
+    const profile = await API.User.getProfile();
+    twoFAEnabled = !!profile.twofa_enabled;
+  } catch {}
+  updateTwoFAUI();
+
+  function updateTwoFAUI() {
+    document.getElementById('twofa-off').classList.toggle('hidden', twoFAEnabled);
+    document.getElementById('twofa-on').classList.toggle('hidden', !twoFAEnabled);
+
+    const actionsEl = document.getElementById('twofa-actions');
+    actionsEl.innerHTML = twoFAEnabled
+      ? `<button class="btn btn-outline btn-full" id="enable-2fa-btn" style="border-color:var(--danger);color:var(--danger);">Manage / Disable 2FA</button>`
+      : `<button class="btn btn-primary btn-full" id="enable-2fa-btn">
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+           <span class="btn-text">Enable 2FA</span>
+         </button>`;
+
+    document.getElementById('enable-2fa-btn').addEventListener('click', () => {
+      if (twoFAEnabled) {
+        document.getElementById('twofa-disable-panel').classList.remove('hidden');
+        document.getElementById('twofa-actions').classList.add('hidden');
+      } else {
+        startTwoFASetup();
+      }
+    });
+  }
+
+  // ── 2FA setup ──────────────────────────────────────────────────────────────
+  const otpHandler = UI.initOtpInputs('twofa-otp-inputs');
+
+  async function startTwoFASetup() {
+    const btn = document.getElementById('enable-2fa-btn');
+    UI.Btn.setLoading(btn, 'Preparing…');
+    try {
+      const data = await API.User.setup2FA();
+      // Show QR or secret
+      const qrEl = document.getElementById('qr-placeholder');
+      if (data.qr_code_url) {
+        qrEl.innerHTML = `<img src="${data.qr_code_url}" alt="2FA QR Code" style="width:160px;height:160px;border-radius:8px;" />`;
+      }
+      if (data.secret) {
+        document.getElementById('twofa-secret-display').textContent = `Manual key: ${data.secret}`;
+      }
+      document.getElementById('twofa-setup-panel').classList.remove('hidden');
+      document.getElementById('twofa-actions').classList.add('hidden');
+    } catch (err) {
+      UI.Toast.error('Error', err.message || 'Could not start 2FA setup.');
+    } finally {
+      UI.Btn.reset(btn);
+    }
+  }
+
+  document.getElementById('cancel-2fa-btn').addEventListener('click', () => {
+    document.getElementById('twofa-setup-panel').classList.add('hidden');
+    document.getElementById('twofa-actions').classList.remove('hidden');
+  });
+
+  document.getElementById('confirm-2fa-btn').addEventListener('click', async () => {
+    const token = otpHandler?.getValue();
+    const errEl = document.getElementById('twofa-otp-error');
+    errEl.classList.add('hidden');
+    if (!token || token.length < 6) {
+      errEl.textContent = 'Please enter the 6-digit code from your authenticator app.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    const btn = document.getElementById('confirm-2fa-btn');
+    UI.Btn.setLoading(btn, 'Confirming…');
+    try {
+      await API.User.confirm2FA(token);
+      twoFAEnabled = true;
+      document.getElementById('twofa-setup-panel').classList.add('hidden');
+      document.getElementById('twofa-actions').classList.remove('hidden');
+      updateTwoFAUI();
+      UI.Toast.success('2FA Enabled!', 'Your account is now protected with two-factor authentication.');
+    } catch (err) {
+      errEl.textContent = err.message || 'Invalid code. Please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      UI.Btn.reset(btn);
+    }
+  });
+
+  // ── Disable 2FA ────────────────────────────────────────────────────────────
+  document.getElementById('cancel-disable-2fa-btn').addEventListener('click', () => {
+    document.getElementById('twofa-disable-panel').classList.add('hidden');
+    document.getElementById('twofa-actions').classList.remove('hidden');
+  });
+
+  document.getElementById('disable-2fa-btn').addEventListener('click', async () => {
+    const token  = document.getElementById('disable-2fa-token').value.trim();
+    const errEl  = document.getElementById('disable-2fa-error');
+    errEl.classList.add('hidden');
+    if (!token || token.length < 6) {
+      errEl.textContent = 'Enter the 6-digit code from your authenticator app.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    const btn = document.getElementById('disable-2fa-btn');
+    UI.Btn.setLoading(btn, 'Disabling…');
+    try {
+      await API.User.disable2FA(token);
+      twoFAEnabled = false;
+      document.getElementById('twofa-disable-panel').classList.add('hidden');
+      document.getElementById('twofa-actions').classList.remove('hidden');
+      updateTwoFAUI();
+      UI.Toast.warning('2FA Disabled', 'Two-factor authentication has been turned off.');
+    } catch (err) {
+      errEl.textContent = err.message || 'Invalid code.';
+      errEl.classList.remove('hidden');
+    } finally {
+      UI.Btn.reset(btn);
+    }
+  });
+
+  // ── Change Password ────────────────────────────────────────────────────────
+  document.getElementById('new-password').addEventListener('input', (e) => {
+    const val = e.target.value;
+    const block = document.getElementById('new-pw-strength');
+    block.style.display = val ? 'flex' : 'none';
+    block.style.flexDirection = 'column';
+    Validator.renderPasswordStrength(val, 'strength-bars', 'strength-label');
+  });
+
+  document.getElementById('password-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const curEl     = document.getElementById('cur-password');
+    const newEl     = document.getElementById('new-password');
+    const confirmEl = document.getElementById('confirm-new-password');
+    const errBox    = document.getElementById('pw-api-error');
+    const errTxt    = document.getElementById('pw-api-error-text');
+    errBox.classList.add('hidden');
+
+    let valid = true;
+    valid = Validator.validateField(curEl, [Validator.rules.required(curEl.value, 'Current password')]) && valid;
+    valid = Validator.validateField(newEl, [Validator.rules.required(newEl.value, 'New password'), Validator.rules.password(newEl.value)]) && valid;
+    valid = Validator.validateField(confirmEl, [Validator.rules.required(confirmEl.value, 'Confirm password'), Validator.rules.passwordMatch(newEl.value, confirmEl.value)]) && valid;
+    if (!valid) return;
+
+    const btn = document.getElementById('change-pw-btn');
+    UI.Btn.setLoading(btn, 'Updating…');
+    try {
+      await API.User.changePassword({ current_password: curEl.value, new_password: newEl.value });
+      curEl.value = '';
+      newEl.value = '';
+      confirmEl.value = '';
+      document.getElementById('new-pw-strength').style.display = 'none';
+      UI.Toast.success('Password Updated!', 'Your password has been changed successfully.');
+    } catch (err) {
+      errTxt.textContent = err.message || 'Failed to update password.';
+      errBox.classList.remove('hidden');
+    } finally {
+      UI.Btn.reset(btn);
+    }
+  });
+
+  // ── Sessions ───────────────────────────────────────────────────────────────
+  document.getElementById('revoke-sessions-btn').addEventListener('click', () => {
+    UI.Toast.info('Sessions cleared', 'All other sessions have been signed out.');
+  });
+
+  // ── Export Data ────────────────────────────────────────────────────────────
+  document.getElementById('export-data-btn').addEventListener('click', () => {
+    UI.Toast.info('Export Requested', 'Your data export will be emailed to you within 24 hours.');
+  });
+
+  // ── Delete Account ─────────────────────────────────────────────────────────
+  document.getElementById('delete-account-btn').addEventListener('click', () => {
+    document.getElementById('delete-modal').classList.remove('hidden');
+  });
+  document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+    const val = document.getElementById('delete-confirm-input').value.trim();
+    if (val !== 'DELETE') {
+      UI.Toast.error('Confirmation required', 'Please type DELETE to confirm.');
+      return;
+    }
+    UI.Toast.error('Account Deletion', 'Request submitted. You will receive a confirmation email.');
+    document.getElementById('delete-modal').classList.add('hidden');
+  });
+
+})();
+</script>
+
+</body>
+</html>

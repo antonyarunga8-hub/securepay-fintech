@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+
+<!-- Scripts: API + UI first, then shell, then page logic -->
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) { /* redirected */ }
+
+AppShell.render({ title: 'Dashboard', breadcrumb: 'Overview' });
+
+// ─── Dashboard Logic ─────────────────────────────────────────────────────────
+(async () => {
+  // After shell renders, inject page content into #page-content
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  content.innerHTML = `
+    <!-- Balance Hero -->
+    <div class="balance-hero">
+      <div class="balance-hero-inner">
+        <div class="balance-label">Total Wallet Balance</div>
+        <div class="balance-amount" id="hero-balance"><sup>KES </sup><span id="balance-val">—</span></div>
+        <div class="balance-actions">
+          <a href="send-money.html" class="balance-action-btn primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            Send Money
+          </a>
+          <button class="balance-action-btn outline" onclick="UI.Toast.info('Coming soon','Request money feature is coming in the next release.')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Request
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon-wrap green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Money In (30d)</div>
+          <div class="stat-value" id="stat-in">—</div>
+          <div class="stat-change up" id="stat-in-change">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+            <span>—</span>
+          </div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap red">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Money Out (30d)</div>
+          <div class="stat-value" id="stat-out">—</div>
+          <div class="stat-change down" id="stat-out-change">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            <span>—</span>
+          </div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.32"/></svg>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Total Transactions</div>
+          <div class="stat-value" id="stat-txn">—</div>
+          <div class="stat-change up"><span>This month</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap amber">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Recipients</div>
+          <div class="stat-value" id="stat-recipients">—</div>
+          <div class="stat-change up"><span>Unique</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card" style="margin-bottom: var(--space-6);">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Quick Actions</div>
+          <div class="card-subtitle">Common tasks at your fingertips</div>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <a href="send-money.html" class="quick-action-item">
+          <div class="quick-action-icon" style="background: var(--primary-light); color: var(--primary);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </div>
+          <span class="quick-action-label">Send</span>
+        </a>
+        <a href="transactions.html" class="quick-action-item">
+          <div class="quick-action-icon" style="background: var(--success-light); color: var(--success);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.32"/></svg>
+          </div>
+          <span class="quick-action-label">History</span>
+        </a>
+        <a href="analytics.html" class="quick-action-item">
+          <div class="quick-action-icon" style="background: var(--warning-light); color: var(--warning);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <span class="quick-action-label">Analytics</span>
+        </a>
+        <a href="settings.html" class="quick-action-item">
+          <div class="quick-action-icon" style="background: #f3e8ff; color: #8b5cf6;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="quick-action-label">Security</span>
+        </a>
+        <a href="profile.html" class="quick-action-item">
+          <div class="quick-action-icon" style="background: var(--danger-light); color: var(--danger);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <span class="quick-action-label">Profile</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Recent Transactions Table -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Recent Transactions</div>
+          <div class="card-subtitle">Your latest 10 transactions</div>
+        </div>
+        <a href="transactions.html" class="btn btn-outline btn-sm">View All</a>
+      </div>
+
+      <div id="tx-loading" style="display:flex;justify-content:center;padding:var(--space-8);">
+        <div class="spinner"></div>
+      </div>
+
+      <div id="tx-empty" class="hidden text-center" style="padding: var(--space-10); color: var(--gray-400);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto var(--space-4);">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.32"/>
+        </svg>
+        <p>No transactions yet. <a href="send-money.html">Send your first payment</a></p>
+      </div>
+
+      <div id="tx-table-wrap" class="hidden">
+        <table class="transactions-table w-full">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th style="text-align:right;">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="tx-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  // Load data
+  loadDashboardData();
+
+  async function loadDashboardData() {
+    try {
+      const [walletData, txData, analyticsData] = await Promise.allSettled([
+        API.Wallet.getBalance(),
+        API.Transactions.getHistory({ limit: 10 }),
+        API.Analytics.getSummary('30d')
+      ]);
+
+      // Balance
+      if (walletData.status === 'fulfilled') {
+        const bal = walletData.value.balance || 0;
+        const balEl = document.getElementById('balance-val');
+        UI.animateNumber(balEl, bal, 1000);
+      }
+
+      // Stats
+      if (analyticsData.status === 'fulfilled') {
+        const a = analyticsData.value;
+        document.getElementById('stat-in').textContent  = UI.Format.currency(a.total_in  || 0);
+        document.getElementById('stat-out').textContent = UI.Format.currency(a.total_out || 0);
+        document.getElementById('stat-txn').textContent = a.total_count || 0;
+        document.getElementById('stat-recipients').textContent = a.unique_recipients || 0;
+      }
+
+      // Transactions
+      document.getElementById('tx-loading').style.display = 'none';
+      if (txData.status === 'fulfilled') {
+        const txs = txData.value.transactions || txData.value.data || [];
+        if (txs.length === 0) {
+          document.getElementById('tx-empty').classList.remove('hidden');
+        } else {
+          renderTransactions(txs);
+        }
+      } else {
+        document.getElementById('tx-empty').classList.remove('hidden');
+      }
+
+    } catch (err) {
+      UI.Toast.error('Data Error', 'Could not load dashboard data.');
+    }
+  }
+
+  function renderTransactions(txs) {
+    const tbody = document.getElementById('tx-tbody');
+    const table = document.getElementById('tx-table-wrap');
+    table.classList.remove('hidden');
+
+    tbody.innerHTML = txs.map(tx => {
+      const isCredit = tx.type === 'credit';
+      const statusClass = { completed: 'success', pending: 'warning', failed: 'danger' }[tx.status] || 'gray';
+      return `
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="tx-type-icon ${isCredit ? 'credit' : 'debit'}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  ${isCredit
+                    ? '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>'
+                    : '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>'}
+                </svg>
+              </div>
+              <span style="font-size:var(--font-size-xs);font-weight:600;color:${isCredit ? 'var(--success)' : 'var(--danger)'}">
+                ${isCredit ? 'Credit' : 'Debit'}
+              </span>
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:var(--font-size-sm);">${UI.Format.transactionTitle(tx)}</div>
+            <div style="font-size:var(--font-size-xs);color:var(--gray-400);">${tx.description || 'Transfer'}</div>
+          </td>
+          <td style="font-size:var(--font-size-xs);color:var(--gray-500);">
+            ${UI.Format.datetime(tx.created_at || tx.date)}
+          </td>
+          <td><span class="badge badge-${statusClass}">${tx.status || 'completed'}</span></td>
+          <td style="text-align:right;">
+            <span class="tx-amount ${isCredit ? 'credit' : 'debit'}">
+              ${isCredit ? '+' : '-'}${UI.Format.currency(tx.amount)}
+            </span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+})();
+</script>
+
+</body>
+</html>

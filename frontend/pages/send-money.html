@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Send Money | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/send-money.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) {}
+AppShell.render({ title: 'Send Money', breadcrumb: 'Send Money' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  content.innerHTML = `
+    <div class="send-money-layout">
+
+      <!-- Left: Form -->
+      <div class="card">
+        <!-- Step Indicator -->
+        <div class="step-indicator" id="step-indicator">
+          <div class="step active" id="step-1">
+            <div class="step-circle">1</div>
+            <div style="flex:1;">
+              <div class="step-label">Recipient</div>
+            </div>
+          </div>
+          <div class="step" id="step-2">
+            <div class="step-circle">2</div>
+            <div style="flex:1;">
+              <div class="step-label">Amount</div>
+            </div>
+          </div>
+          <div class="step" id="step-3">
+            <div class="step-circle">3</div>
+            <div style="flex:1;">
+              <div class="step-label">Confirm</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 1: Recipient -->
+        <div id="panel-step-1">
+          <div class="card-title" style="margin-bottom:var(--space-2);">Who are you sending to?</div>
+          <div class="card-subtitle" style="margin-bottom:var(--space-5);">Enter the recipient's email or select a recent contact</div>
+
+          <!-- Recent Recipients (populated dynamically) -->
+          <div class="recipients-grid" id="recipients-grid">
+            <div style="color:var(--gray-400);font-size:var(--font-size-xs);align-self:center;">Loading contacts...</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="recipient-email">Recipient Email <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+              </span>
+              <input type="email" id="recipient-email" class="form-input has-icon-left" placeholder="recipient@example.com" inputmode="email" />
+            </div>
+            <span id="recipient-email-error" class="form-error-msg hidden"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="description">Note (optional)</label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/>
+                </svg>
+              </span>
+              <input type="text" id="description" class="form-input has-icon-left" placeholder="What's this for?" maxlength="100" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-full btn-lg" id="btn-next-1">Continue to Amount</button>
+        </div>
+
+        <!-- Step 2: Amount -->
+        <div id="panel-step-2" class="hidden">
+          <div class="card-title" style="margin-bottom:var(--space-2);">How much?</div>
+          <div id="step2-to-display" class="card-subtitle" style="margin-bottom:var(--space-5);">Sending to: —</div>
+
+          <div class="amount-input-wrapper">
+            <span class="amount-currency">KES</span>
+            <input type="number" id="amount" class="amount-input" placeholder="0.00" min="1" step="0.01" inputmode="decimal" />
+          </div>
+          <span id="amount-error" class="form-error-msg hidden" style="margin-bottom:var(--space-4);"></span>
+
+          <!-- Quick amount chips -->
+          <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-5);">
+            <button class="filter-chip quick-amount" data-amount="100">100</button>
+            <button class="filter-chip quick-amount" data-amount="500">500</button>
+            <button class="filter-chip quick-amount" data-amount="1000">1,000</button>
+            <button class="filter-chip quick-amount" data-amount="5000">5,000</button>
+            <button class="filter-chip quick-amount" data-amount="10000">10,000</button>
+          </div>
+
+          <div style="display:flex;gap:var(--space-3);">
+            <button class="btn btn-outline btn-lg" id="btn-back-1" style="flex:1;">Back</button>
+            <button class="btn btn-primary btn-lg" id="btn-next-2" style="flex:2;">Review Transfer</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Confirm -->
+        <div id="panel-step-3" class="hidden">
+          <div class="card-title" style="margin-bottom:var(--space-5);">Confirm Transfer</div>
+
+          <div class="review-card">
+            <div class="review-row">
+              <span class="review-row-label">Sending to</span>
+              <span class="review-row-value" id="review-to">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-row-label">Amount</span>
+              <span class="review-row-value" id="review-amount">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-row-label">Note</span>
+              <span class="review-row-value" id="review-note">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-row-label">Transaction Fee</span>
+              <span class="review-row-value" style="color:var(--success);">Free</span>
+            </div>
+            <div class="review-row review-row-total">
+              <span class="review-row-label" style="font-weight:700;">Total Deducted</span>
+              <span class="review-row-value" id="review-total">—</span>
+            </div>
+          </div>
+
+          <div id="send-api-error" class="hidden" style="background:var(--danger-light);color:var(--danger);padding:var(--space-3) var(--space-4);border-radius:var(--radius-lg);font-size:var(--font-size-sm);margin-bottom:var(--space-4);">
+            <span id="send-api-error-text"></span>
+          </div>
+
+          <div style="display:flex;gap:var(--space-3);">
+            <button class="btn btn-outline btn-lg" id="btn-back-2" style="flex:1;">Edit</button>
+            <button class="btn btn-primary btn-lg" id="btn-send" style="flex:2;">
+              <span class="btn-text">Send KES <span id="btn-amount-display">—</span></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Success -->
+        <div id="panel-success" class="hidden">
+          <div class="success-animation">
+            <div class="success-checkmark">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="success-amount">Money Sent!</div>
+            <p class="success-message" id="success-msg">Your transfer was completed successfully.</p>
+            <div style="display:flex;gap:var(--space-3);">
+              <a href="transactions.html" class="btn btn-outline btn-lg">View Transactions</a>
+              <button class="btn btn-primary btn-lg" id="btn-send-another">Send Another</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Info Panel -->
+      <div>
+        <!-- Wallet Balance -->
+        <div class="card" style="margin-bottom:var(--space-5);">
+          <div class="card-title">Your Balance</div>
+          <div style="font-size:var(--font-size-3xl);font-weight:700;color:var(--primary);margin:var(--space-3) 0;" id="sidebar-balance">—</div>
+          <div style="font-size:var(--font-size-xs);color:var(--gray-400);">Available to send</div>
+        </div>
+
+        <!-- Tips -->
+        <div class="card" style="background:var(--primary-light);">
+          <div class="card-title" style="color:var(--primary);font-size:var(--font-size-sm);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle;margin-right:4px;">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            Safety Reminder
+          </div>
+          <ul style="margin-top:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);">
+            <li style="font-size:var(--font-size-xs);color:var(--gray-600);display:flex;align-items:flex-start;gap:6px;">
+              <span style="color:var(--primary);flex-shrink:0;">•</span>
+              Always verify the recipient's email before sending.
+            </li>
+            <li style="font-size:var(--font-size-xs);color:var(--gray-600);display:flex;align-items:flex-start;gap:6px;">
+              <span style="color:var(--primary);flex-shrink:0;">•</span>
+              Transactions are processed instantly and cannot be reversed.
+            </li>
+            <li style="font-size:var(--font-size-xs);color:var(--gray-600);display:flex;align-items:flex-start;gap:6px;">
+              <span style="color:var(--primary);flex-shrink:0;">•</span>
+              Never share your PIN or OTP with anyone.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // State
+  let recipientEmail = '', recipientName = '', amount = 0, description = '';
+
+  // Load balance
+  try {
+    const w = await API.Wallet.getBalance();
+    document.getElementById('sidebar-balance').textContent = UI.Format.currency(w.balance || 0);
+  } catch {}
+
+  // Load recent recipients
+  try {
+    const r = await API.User.getRecipients();
+    const recs = r.recipients || [];
+    const grid = document.getElementById('recipients-grid');
+    if (recs.length > 0) {
+      grid.innerHTML = recs.slice(0, 6).map(rec => `
+        <div class="recipient-item" data-email="${rec.email}" data-name="${rec.name || rec.email}">
+          <div class="avatar avatar-md recipient-avatar" style="background:var(--primary);">${UI.Format.initials(rec.name || rec.email)}</div>
+          <span class="recipient-name">${(rec.name || rec.email).split(' ')[0]}</span>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.recipient-item').forEach(item => {
+        item.addEventListener('click', () => {
+          grid.querySelectorAll('.recipient-item').forEach(i => i.classList.remove('selected'));
+          item.classList.add('selected');
+          document.getElementById('recipient-email').value = item.dataset.email;
+        });
+      });
+    } else {
+      grid.innerHTML = '<div style="color:var(--gray-400);font-size:var(--font-size-xs);">No recent contacts</div>';
+    }
+  } catch {}
+
+  // Quick amount chips
+  document.querySelectorAll('.quick-amount').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.getElementById('amount').value = chip.dataset.amount;
+    });
+  });
+
+  // Step navigation
+  function goToStep(n) {
+    [1, 2, 3].forEach(i => {
+      document.getElementById(`panel-step-${i}`).classList.toggle('hidden', i !== n);
+      const stepEl = document.getElementById(`step-${i}`);
+      stepEl.classList.remove('active', 'completed');
+      if (i < n)      stepEl.classList.add('completed');
+      else if (i === n) stepEl.classList.add('active');
+    });
+    document.getElementById('panel-success').classList.add('hidden');
+  }
+
+  document.getElementById('btn-next-1').addEventListener('click', () => {
+    const emailEl = document.getElementById('recipient-email');
+    const valid = Validator.validateField(emailEl, [
+      Validator.rules.required(emailEl.value, 'Recipient email'),
+      Validator.rules.email(Validator.sanitize.email(emailEl.value))
+    ]);
+    if (!valid) return;
+    recipientEmail = Validator.sanitize.email(emailEl.value);
+    description    = Validator.sanitize.text(document.getElementById('description').value);
+    document.getElementById('step2-to-display').textContent = `Sending to: ${recipientEmail}`;
+    goToStep(2);
+  });
+
+  document.getElementById('btn-back-1').addEventListener('click', () => goToStep(1));
+
+  document.getElementById('btn-next-2').addEventListener('click', () => {
+    const amountEl = document.getElementById('amount');
+    const valid = Validator.validateField(amountEl, [
+      Validator.rules.required(amountEl.value, 'Amount'),
+      Validator.rules.amount(Validator.sanitize.amount(amountEl.value))
+    ]);
+    if (!valid) return;
+    amount = parseFloat(Validator.sanitize.amount(amountEl.value));
+
+    document.getElementById('review-to').textContent    = recipientEmail;
+    document.getElementById('review-amount').textContent = UI.Format.currency(amount);
+    document.getElementById('review-note').textContent   = description || '—';
+    document.getElementById('review-total').textContent  = UI.Format.currency(amount);
+    document.getElementById('btn-amount-display').textContent = amount.toLocaleString('en-KE');
+    goToStep(3);
+  });
+
+  document.getElementById('btn-back-2').addEventListener('click', () => goToStep(2));
+
+  document.getElementById('btn-send').addEventListener('click', async () => {
+    const btn    = document.getElementById('btn-send');
+    const errBox = document.getElementById('send-api-error');
+    const errTxt = document.getElementById('send-api-error-text');
+    errBox.classList.add('hidden');
+    UI.Btn.setLoading(btn, 'Sending...');
+
+    try {
+      await API.Transactions.send({ recipient_email: recipientEmail, amount, description });
+
+      // Success
+      [1, 2, 3].forEach(i => document.getElementById(`panel-step-${i}`).classList.add('hidden'));
+      document.getElementById('step-indicator').style.display = 'none';
+      document.getElementById('panel-success').classList.remove('hidden');
+      document.getElementById('success-msg').textContent =
+        `KES ${amount.toLocaleString('en-KE')} sent to ${recipientEmail} successfully.`;
+
+      UI.Toast.success('Transfer Complete!', `${UI.Format.currency(amount)} sent to ${recipientEmail}`);
+    } catch (err) {
+      UI.Btn.reset(btn);
+      errTxt.textContent = err.message || 'Transfer failed. Please try again.';
+      errBox.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('btn-send-another').addEventListener('click', () => {
+    document.getElementById('step-indicator').style.display = '';
+    document.getElementById('panel-success').classList.add('hidden');
+    document.getElementById('recipient-email').value = '';
+    document.getElementById('description').value = '';
+    document.getElementById('amount').value = '';
+    goToStep(1);
+  });
+
+})();
+</script>
+
+</body>
+</html>
