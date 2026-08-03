@@ -5,7 +5,9 @@
  */
 
 const API = (() => {
-  // Base URL - update when backend is deployed
+  // Base URL - update this once deployed:
+  //   Local dev (vercel dev):  http://localhost:3000/api
+  //   Production (Vercel):     https://your-vercel-app.vercel.app/api
   const BASE_URL = 'http://localhost:3000/api';
 
   // ─── Token Management ────────────────────────────
@@ -206,6 +208,71 @@ const API = (() => {
     }
   };
 
+  // ─── Bill Payments Endpoints ─────────────────────
+  const Bills = {
+    async pay(payload) {
+      return request('/bills/pay', { method: 'POST', body: payload });
+    },
+    async getHistory() {
+      return request('/bills/history');
+    }
+  };
+
+  // ─── AI Financial Insights & Savings ─────────────
+  const AI = {
+    async getInsights() {
+      return request('/ai/insights');
+    },
+    async getBudgetRecommendations() {
+      return request('/ai/budgets');
+    },
+    async saveSavingsRule(rule) {
+      return request('/ai/savings-rules', { method: 'POST', body: rule });
+    }
+  };
+
+  // ─── Business Financial Suite ────────────────────
+  const Business = {
+    async getInvoices() {
+      return request('/business/invoices');
+    },
+    async createInvoice(payload) {
+      return request('/business/invoices', { method: 'POST', body: payload });
+    },
+    async processPayroll(payload) {
+      return request('/business/payroll', { method: 'POST', body: payload });
+    },
+    async exportAccountingData(format = 'quickbooks') {
+      return request(`/business/export?format=${format}`);
+    }
+  };
+
+  // ─── Security Shield & Audit ─────────────────────
+  const Security = {
+    async getThreatLogs() {
+      return request('/security/threats');
+    },
+    async verifyBiometric(challengeData) {
+      return request('/security/biometric-verify', { method: 'POST', body: challengeData });
+    },
+    async updateSecuritySettings(settings) {
+      return request('/security/settings', { method: 'POST', body: settings });
+    }
+  };
+
+  // ─── Developer API Portal ────────────────────────
+  const Developer = {
+    async getApiKeys() {
+      return request('/developer/keys');
+    },
+    async createApiKey(payload) {
+      return request('/developer/keys', { method: 'POST', body: payload });
+    },
+    async revokeApiKey(keyId) {
+      return request(`/developer/keys/${keyId}`, { method: 'DELETE' });
+    }
+  };
+
   // Public API
   return {
     Auth,
@@ -213,6 +280,11 @@ const API = (() => {
     Transactions,
     User,
     Analytics,
+    Bills,
+    AI,
+    Business,
+    Security,
+    Developer,
     TokenStore,
     UserStore,
     APIError
@@ -221,3 +293,4 @@ const API = (() => {
 
 // Freeze to prevent accidental mutation
 Object.freeze(API);
+

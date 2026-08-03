@@ -1,0 +1,9 @@
+{
+  "name": "securepay-backend",
+  "version": "1.0.0",
+  "description": "SecurePay serverless backend (Vercel Functions) - Daraja M-Pesa STK Push + Firestore",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "^12.1.0"
+  }
+}

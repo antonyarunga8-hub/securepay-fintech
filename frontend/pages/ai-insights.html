@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Insights & Savings | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+
+<script src="../js/firebase-config.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/ai-engine.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) { /* redirected */ }
+
+AppShell.render({ title: 'AI Insights & Savings', breadcrumb: 'Smart Financial Copilot' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  const insights = await AIEngine.getInsights();
+  const budgets = await AIEngine.getBudgets();
+  const savingsRules = AIEngine.getSavingsRules();
+
+  content.innerHTML = `
+    <!-- Header Banner -->
+    <div class="card" style="margin-bottom: var(--space-6); background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: #fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:700; margin-bottom:0.25rem;">AI Financial Advisor 🤖</h2>
+          <p style="color:var(--gray-300); font-size:0.9rem;">Automated spending pattern analysis, personalized budget thresholds, and smart savings engine.</p>
+        </div>
+        <div>
+          <span class="badge badge-success" style="padding:0.5rem 1rem; font-size:0.85rem;">AI Model: SecurePay DeepInsights v2.4</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Personalized Insights Feed -->
+    <div class="card" style="margin-bottom: var(--space-6);">
+      <div class="card-header">
+        <div class="card-title">Personalized Spending & Saving Recommendations</div>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+        ${insights.map(item => `
+          <div style="padding:1.25rem; border:1px solid var(--gray-200); border-radius:var(--radius-lg); background:var(--surface);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+              <span style="font-size:1.5rem;">${item.icon}</span>
+              <span class="badge badge-${item.category === 'Warning' ? 'danger' : item.category === 'Opportunity' ? 'primary' : 'warning'}">${item.impact}</span>
+            </div>
+            <h4 style="font-size:1.05rem; font-weight:700; margin-bottom:0.5rem;">${item.title}</h4>
+            <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:1rem; line-height:1.5;">${item.description}</p>
+            <button class="btn btn-outline btn-sm w-full" onclick="UI.Toast.success('AI Action Triggered', '${item.actionText} scheduled successfully!')">
+              ${item.actionText} →
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Grid for Budgets & Auto-Savings -->
+    <div class="grid grid-2" style="gap:1.5rem;">
+      <!-- AI Recommended Budgets -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">AI Budget Optimizations</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          ${budgets.map(b => `
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:600; margin-bottom:0.25rem;">
+                <span>${b.category}</span>
+                <span style="color:${b.percent > 100 ? 'var(--danger)' : 'var(--success)'}">
+                  KES ${b.current.toLocaleString()} / ${b.recommended.toLocaleString()} (${b.status})
+                </span>
+              </div>
+              <div style="width:100%; height:8px; background:var(--gray-200); border-radius:4px; overflow:hidden;">
+                <div style="width:${Math.min(b.percent, 100)}%; height:100%; background:${b.percent > 100 ? 'var(--danger)' : 'var(--primary)'};"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Automated Savings Engine -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Automated Savings Rules</div>
+          <button class="btn btn-primary btn-sm" id="btn-add-rule">+ Create Smart Rule</button>
+        </div>
+
+        <div id="savings-rules-list" style="display:flex; flex-direction:column; gap:0.75rem;">
+          ${savingsRules.map(r => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.85rem; border:1px solid var(--gray-200); border-radius:var(--radius-md);">
+              <div>
+                <div style="font-weight:600; font-size:0.95rem;">${r.name}</div>
+                <div style="font-size:0.8rem; color:var(--gray-500);">${r.value}</div>
+              </div>
+              <div>
+                <span class="badge badge-success">Active</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Create rule listener
+  document.getElementById('btn-add-rule').addEventListener('click', () => {
+    const ruleName = prompt("Enter Smart Savings Rule Name:", "5% Cashback Auto-Deposit");
+    if (ruleName) {
+      const newRule = { id: `rule_${Date.now()}`, name: ruleName, type: 'percentage', value: '5% of All Transfers', active: true };
+      AIEngine.addSavingsRule(newRule);
+      UI.Toast.success("Rule Saved", "Automated savings rule activated successfully.");
+      setTimeout(() => location.reload(), 800);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

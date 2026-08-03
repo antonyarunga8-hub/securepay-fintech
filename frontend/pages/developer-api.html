@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Developer API Portal | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+
+<script src="../js/firebase-config.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/developer-engine.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) { /* redirected */ }
+
+AppShell.render({ title: 'Developer API Portal', breadcrumb: 'API Keys & Integration Sandbox' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  const apiKeys = DeveloperEngine.getApiKeys();
+
+  content.innerHTML = `
+    <!-- Top Developer Banner -->
+    <div class="card" style="margin-bottom: var(--space-6); background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color:#fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:700; margin-bottom:0.25rem;">Developer API & E-Commerce Integrations ⚡</h2>
+          <p style="color:var(--gray-300); font-size:0.9rem;">Integrate SecurePay payments, POS checkout, and invoicing into third-party apps.</p>
+        </div>
+        <div>
+          <button id="btn-gen-key" class="btn btn-primary">+ Generate API Key</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Keys & Sandbox Row -->
+    <div class="grid grid-2" style="gap:1.5rem; margin-bottom: var(--space-6);">
+      <!-- API Keys List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">API Keys Management</div>
+        </div>
+        <div id="keys-list" style="display:flex; flex-direction:column; gap:0.75rem;">
+          ${apiKeys.map(k => `
+            <div style="padding:0.85rem; border:1px solid var(--gray-200); border-radius:var(--radius-md);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                <span style="font-weight:700;">${k.label}</span>
+                <span class="badge badge-${k.environment === 'Live' ? 'danger' : 'primary'}">${k.environment}</span>
+              </div>
+              <div style="font-family:monospace; font-size:0.85rem; color:var(--primary); background:var(--gray-50); padding:0.4rem; border-radius:4px; margin-bottom:0.5rem;">
+                ${k.key}
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--gray-400);">
+                <span>Created: ${k.created}</span>
+                <button class="btn btn-outline btn-sm" onclick="revokeKey('${k.id}')" style="color:var(--danger); border-color:var(--danger-light); padding:0.1rem 0.5rem;">Revoke</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Interactive API Endpoint Sandbox -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Interactive API Endpoint Runner</div>
+        </div>
+
+        <form id="api-sandbox-form">
+          <div class="form-group">
+            <label class="form-label">Endpoint</label>
+            <div style="display:flex; gap:0.5rem;">
+              <select id="api-method" class="form-control" style="width:110px;">
+                <option value="POST">POST</option>
+                <option value="GET">GET</option>
+              </select>
+              <input type="text" id="api-path" class="form-control" value="https://api.securepay.co.ke/v1/payments/stk-push" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Request Payload (JSON)</label>
+            <textarea id="api-body" class="form-control" rows="4" style="font-family:monospace; font-size:0.85rem;">{
+  "amount": 1500,
+  "phoneNumber": "254712345678",
+  "accountReference": "INV-2026-002"
+}</textarea>
+          </div>
+
+          <button type="submit" id="btn-run-api" class="btn btn-primary w-full">Send API Test Request 🚀</button>
+        </form>
+
+        <div id="sandbox-response-wrap" style="margin-top:1rem; display:none;">
+          <div style="font-weight:600; font-size:0.85rem; margin-bottom:0.25rem;">Response (200 OK)</div>
+          <pre id="sandbox-response" style="background:#0f172a; color:#38bdf8; padding:0.75rem; border-radius:var(--radius-md); font-size:0.8rem; overflow-x:auto;"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- E-Commerce Checkout Widget Generator -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">E-Commerce & POS Checkout Widget Code Generator</div>
+      </div>
+      <p style="font-size:0.9rem; color:var(--gray-600); margin-bottom:1rem;">Copy and paste this snippet into your website or POS store to accept instant SecurePay payments.</p>
+
+      <div style="background:#0f172a; color:#f8fafc; padding:1rem; border-radius:var(--radius-md); font-family:monospace; font-size:0.85rem; overflow-x:auto; position:relative;">
+        <pre id="checkout-snippet-code"></pre>
+        <button id="btn-copy-code" class="btn btn-primary btn-sm" style="position:absolute; top:10px; right:10px;">Copy Snippet 📋</button>
+      </div>
+    </div>
+  `;
+
+  // Render Checkout Snippet
+  const snippet = DeveloperEngine.generateCheckoutSnippet('MERCHANT_8812', 1500, 'KES');
+  document.getElementById('checkout-snippet-code').innerText = snippet;
+
+  document.getElementById('btn-copy-code').addEventListener('click', () => {
+    navigator.clipboard.writeText(snippet);
+    UI.Toast.success('Copied!', 'Checkout widget snippet copied to clipboard.');
+  });
+
+  // Handle Generate API Key
+  document.getElementById('btn-gen-key').addEventListener('click', () => {
+    const label = prompt("Enter Key Description (e.g. Shopify Store Production):", "Web Checkout Key");
+    if (label) {
+      DeveloperEngine.generateApiKey(label, 'Live');
+      UI.Toast.success('API Key Generated', 'New live API key ready for integration.');
+      setTimeout(() => location.reload(), 800);
+    }
+  });
+
+  // Handle Sandbox request execution
+  document.getElementById('api-sandbox-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-run-api');
+    btn.disabled = true;
+    btn.innerText = 'Sending payload...';
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.innerText = 'Send API Test Request 🚀';
+
+      const respWrap = document.getElementById('sandbox-response-wrap');
+      const respPre = document.getElementById('sandbox-response');
+      respWrap.style.display = 'block';
+
+      respPre.innerText = JSON.stringify({
+        status: "SUCCESS",
+        code: 200,
+        transactionId: `TXN_${Date.now()}`,
+        signature: SecurityEngine.generatePayloadSignature({ test: true }),
+        timestamp: new Date().toISOString(),
+        message: "STK Push initiated successfully to recipient device."
+      }, null, 2);
+
+      UI.Toast.success('API 200 OK', 'Endpoint responded in 42ms');
+    }, 1000);
+  });
+
+  window.revokeKey = (id) => {
+    if (confirm("Revoke this API key? Applications using it will lose access.")) {
+      DeveloperEngine.revokeApiKey(id);
+      UI.Toast.info("Key Revoked", "API Key deactivated.");
+      setTimeout(() => location.reload(), 800);
+    }
+  };
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Shield | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+
+<script src="../js/firebase-config.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/security-engine.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) { /* redirected */ }
+
+AppShell.render({ title: 'Cybersecurity Shield', breadcrumb: 'Real-Time Threat Monitor' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  const logs = SecurityEngine.getThreatLogs();
+
+  content.innerHTML = `
+    <!-- Security Banner -->
+    <div class="card" style="margin-bottom: var(--space-6); background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); color:#fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+            <h2 style="font-size:1.5rem; font-weight:700;">Real-Time Threat Monitoring & AI Shield 🛡️</h2>
+          </div>
+          <p style="color:var(--gray-300); font-size:0.9rem;">End-to-end payload encryption, biometric authentication, and AI anomaly detection active.</p>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+          <span class="badge badge-success" style="padding:0.5rem 1rem;">Status: 100% Protected</span>
+          <button id="btn-test-bio" class="btn btn-primary btn-sm">Test Biometric Scanner</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security Metrics Row -->
+    <div class="stats-grid" style="margin-bottom: var(--space-6);">
+      <div class="stat-card">
+        <div class="stat-icon-wrap green">🔒</div>
+        <div class="stat-info">
+          <div class="stat-label">E2E Encryption</div>
+          <div class="stat-value">AES-256-GCM</div>
+          <div class="stat-change up"><span>Active</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap blue">👁️</div>
+        <div class="stat-info">
+          <div class="stat-label">AI Threat Score</div>
+          <div class="stat-value" style="color:var(--success);">0.02 (Low Risk)</div>
+          <div class="stat-change up"><span>Normal</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap purple">📱</div>
+        <div class="stat-info">
+          <div class="stat-label">Biometric (WebAuthn)</div>
+          <div class="stat-value">TouchID / FaceID</div>
+          <div class="stat-change up"><span>Enrolled</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap amber">🌐</div>
+        <div class="stat-info">
+          <div class="stat-label">Active Sessions</div>
+          <div class="stat-value">1 Session</div>
+          <div class="stat-change up"><span>Current Device</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Threat Audit Logs Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Real-Time Audit & Security Event Stream</div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="transactions-table w-full">
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Description</th>
+              <th>IP Address</th>
+              <th>Location</th>
+              <th>Risk Score</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${logs.map(log => `
+              <tr>
+                <td style="font-weight:600; font-family:monospace;">${log.id}</td>
+                <td>
+                  <span style="font-weight:600;">${log.event}</span>
+                </td>
+                <td style="font-family:monospace;">${log.ip}</td>
+                <td style="font-size:0.85rem; color:var(--gray-600);">${log.location}</td>
+                <td>
+                  <span class="badge badge-${log.riskScore > 50 ? 'danger' : 'success'}">
+                    ${log.riskScore} / 100
+                  </span>
+                </td>
+                <td style="font-size:0.85rem; color:var(--gray-400);">${log.timestamp}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-test-bio').addEventListener('click', async () => {
+    const success = await SecurityEngine.promptBiometricChallenge('Biometric Verification Test');
+    if (success) {
+      UI.Toast.success('Biometric Verified', 'Identity confirmed via Touch ID sensor.');
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

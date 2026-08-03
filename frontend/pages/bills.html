@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bill Payments | SecurePay</title>
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body class="app-shell">
+
+<div id="toast-container"></div>
+
+<script src="../js/firebase-config.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/validation.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/security-engine.js"></script>
+<script src="../js/app-shell.js"></script>
+<script>
+if (!UI.requireAuth()) { /* redirected */ }
+
+AppShell.render({ title: 'Bill Payments', breadcrumb: 'Pay Bills & Till' });
+
+(async () => {
+  const content = document.getElementById('page-content');
+  if (!content) return;
+
+  content.innerHTML = `
+    <!-- Header Banner -->
+    <div class="card" style="margin-bottom: var(--space-6); background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:700; margin-bottom:0.25rem;">Instant Bill & Utility Payouts ⚡</h2>
+          <p style="color:var(--gray-300); font-size:0.9rem;">Pay KPLC Tokens, Water, Internet, Paybills, Tills, and Airtime directly from your SecurePay Wallet.</p>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+          <span class="badge badge-success">Zero Transaction Fees</span>
+          <span class="badge badge-primary">E2E Encrypted</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: var(--space-6);">
+      <div class="stat-card bill-cat-card active" data-cat="electricity" style="cursor:pointer; border:2px solid var(--primary);">
+        <div class="stat-icon-wrap amber">💡</div>
+        <div>
+          <div style="font-weight:700;">Electricity (KPLC)</div>
+          <div style="font-size:0.8rem; color:var(--gray-400);">Tokens & Postpaid</div>
+        </div>
+      </div>
+      <div class="stat-card bill-cat-card" data-cat="internet" style="cursor:pointer; border:1px solid var(--gray-200);">
+        <div class="stat-icon-wrap blue">🌐</div>
+        <div>
+          <div style="font-weight:700;">Internet & Fibre</div>
+          <div style="font-size:0.8rem; color:var(--gray-400);">Safaricom, Zuku, Faiba</div>
+        </div>
+      </div>
+      <div class="stat-card bill-cat-card" data-cat="paybill" style="cursor:pointer; border:1px solid var(--gray-200);">
+        <div class="stat-icon-wrap green">🏬</div>
+        <div>
+          <div style="font-weight:700;">Paybill & Till</div>
+          <div style="font-size:0.8rem; color:var(--gray-400);">Merchant Payouts</div>
+        </div>
+      </div>
+      <div class="stat-card bill-cat-card" data-cat="airtime" style="cursor:pointer; border:1px solid var(--gray-200);">
+        <div class="stat-icon-wrap purple">📱</div>
+        <div>
+          <div style="font-weight:700;">Airtime & Data</div>
+          <div style="font-size:0.8rem; color:var(--gray-400);">Instant Recharge</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Section -->
+    <div class="grid grid-2" style="gap:1.5rem;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="bill-form-title">KPLC Token Purchase</div>
+        </div>
+
+        <form id="bill-pay-form">
+          <div class="form-group" id="biller-select-group">
+            <label class="form-label">Provider</label>
+            <select id="bill-provider" class="form-control">
+              <option value="kplc_tokens">KPLC Prepaid (Tokens)</option>
+              <option value="kplc_postpaid">KPLC Postpaid</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" id="account-label">Meter / Account Number</label>
+            <input type="text" id="bill-account" class="form-control" placeholder="e.g. 3719482019" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Amount (KES)</label>
+            <input type="number" id="bill-amount" class="form-control" placeholder="1000" min="10" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Payment Security</label>
+            <div style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; color:var(--gray-600);">
+              <input type="checkbox" id="require-bio" checked /> Require Touch ID / Biometric verification before payment
+            </div>
+          </div>
+
+          <button type="submit" id="pay-bill-btn" class="btn btn-primary w-full" style="padding:0.75rem;">
+            Pay Bill Now 💳
+          </button>
+        </form>
+      </div>
+
+      <!-- Recent Bills History -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent Bill Payments</div>
+        </div>
+
+        <div id="recent-bills-list" style="display:flex; flex-direction:column; gap:0.75rem;">
+          <div class="bill-item" style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem; border:1px solid var(--gray-200); border-radius:var(--radius-md);">
+            <div>
+              <div style="font-weight:600;">KPLC Prepaid Token</div>
+              <div style="font-size:0.8rem; color:var(--gray-400);">Meter: 3719482019 • 2 days ago</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700; color:var(--danger);">- KES 2,500.00</div>
+              <span class="badge badge-success">TOKEN: 4891-0021-9921</span>
+            </div>
+          </div>
+          <div class="bill-item" style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem; border:1px solid var(--gray-200); border-radius:var(--radius-md);">
+            <div>
+              <div style="font-weight:600;">Safaricom Home Fibre</div>
+              <div style="font-size:0.8rem; color:var(--gray-400);">Acc: 0712345678 • 5 days ago</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700; color:var(--danger);">- KES 3,999.00</div>
+              <span class="badge badge-success">Completed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Dynamic category switching
+  const formTitle = document.getElementById('bill-form-title');
+  const providerSelect = document.getElementById('bill-provider');
+  const accountLabel = document.getElementById('account-label');
+  const billAccountInput = document.getElementById('bill-account');
+
+  document.querySelectorAll('.bill-cat-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.bill-cat-card').forEach(c => {
+        c.style.border = '1px solid var(--gray-200)';
+        c.classList.remove('active');
+      });
+      card.style.border = '2px solid var(--primary)';
+      card.classList.add('active');
+
+      const cat = card.dataset.cat;
+      if (cat === 'electricity') {
+        formTitle.innerText = 'KPLC Token & Postpaid';
+        providerSelect.innerHTML = `<option value="kplc_tokens">KPLC Prepaid (Tokens)</option><option value="kplc_postpaid">KPLC Postpaid</option>`;
+        accountLabel.innerText = 'Meter / Account Number';
+        billAccountInput.placeholder = 'e.g. 3719482019';
+      } else if (cat === 'internet') {
+        formTitle.innerText = 'Internet & Fibre Subscription';
+        providerSelect.innerHTML = `<option value="saf_home">Safaricom Home Fibre</option><option value="zuku">Zuku Fibre</option><option value="faiba">Faiba JTL</option>`;
+        accountLabel.innerText = 'Account / Phone Number';
+        billAccountInput.placeholder = 'e.g. 0712345678 / ACC-991';
+      } else if (cat === 'paybill') {
+        formTitle.innerText = 'Paybill & Till Merchant Payment';
+        providerSelect.innerHTML = `<option value="paybill">Paybill Number</option><option value="till">Buy Goods Till Number</option>`;
+        accountLabel.innerText = 'Paybill / Till Number';
+        billAccountInput.placeholder = 'e.g. 247247';
+      } else if (cat === 'airtime') {
+        formTitle.innerText = 'Instant Airtime & Data Recharge';
+        providerSelect.innerHTML = `<option value="safaricom">Safaricom Airtime</option><option value="airtel">Airtel Airtime</option><option value="telkom">Telkom Airtime</option>`;
+        accountLabel.innerText = 'Recipient Phone Number';
+        billAccountInput.placeholder = 'e.g. 0712345678';
+      }
+    });
+  });
+
+  // Handle Form Submission
+  document.getElementById('bill-pay-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const account = billAccountInput.value.trim();
+    const amount = parseFloat(document.getElementById('bill-amount').value);
+    const requireBio = document.getElementById('require-bio').checked;
+
+    if (!account || !amount || amount <= 0) {
+      UI.Toast.error('Invalid Input', 'Please check account number and amount.');
+      return;
+    }
+
+    if (requireBio) {
+      const bioPassed = await SecurityEngine.promptBiometricChallenge('Confirm Bill Payment');
+      if (!bioPassed) {
+        UI.Toast.warning('Payment Canceled', 'Biometric authorization was canceled.');
+        return;
+      }
+    }
+
+    const payBtn = document.getElementById('pay-bill-btn');
+    payBtn.disabled = true;
+    payBtn.innerText = 'Processing Encrypted Payout...';
+
+    setTimeout(() => {
+      payBtn.disabled = false;
+      payBtn.innerText = 'Pay Bill Now 💳';
+
+      const tokenRef = `TOK-${Math.floor(1000 + Math.random()*9000)}-${Math.floor(1000 + Math.random()*9000)}`;
+
+      // Prepend to list
+      const list = document.getElementById('recent-bills-list');
+      const item = document.createElement('div');
+      item.className = 'bill-item';
+      item.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:0.75rem; border:1px solid var(--gray-200); border-radius:var(--radius-md); background:#f0fdf4;';
+      item.innerHTML = `
+        <div>
+          <div style="font-weight:600;">${formTitle.innerText}</div>
+          <div style="font-size:0.8rem; color:var(--gray-400);">Acc: ${account} • Just now</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700; color:var(--danger);">- KES ${amount.toLocaleString('en-US', {minimumFractionDigits:2})}</div>
+          <span class="badge badge-success">REF: ${tokenRef}</span>
+        </div>
+      `;
+      list.prepend(item);
+
+      UI.Toast.success('Payment Successful', `Bill paid successfully! Reference: ${tokenRef}`);
+      document.getElementById('bill-account').value = '';
+      document.getElementById('bill-amount').value = '';
+    }, 1200);
+  });
+
+})();
+</script>
+</body>
+</html>

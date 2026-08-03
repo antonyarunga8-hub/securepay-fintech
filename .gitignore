@@ -1,0 +1,18 @@
+# Secrets — never commit these
+.env
+.env.local
+*firebase-adminsdk*.json
+*serviceAccountKey*.json
+
+# Dependencies
+node_modules/
+
+# Vercel
+.vercel
+
+# OS
+.DS_Store
+
+# Downloaded Firebase service account keys (in case one lands in the repo folder)
+*firebase-adminsdk*.json
+*serviceAccountKey*.json
