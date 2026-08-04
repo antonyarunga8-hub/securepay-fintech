@@ -1,48 +1,62 @@
 # SecurePay Solutions 💳🛡️
 
-SecurePay Solutions is an AI-driven, highly secure fintech platform built for individuals and small businesses. It combines robust cybersecurity with modern financial management tools, peer-to-peer payments, utility bill payments, multi-currency support, business invoicing & payroll, real-time threat monitoring, and a developer API integration portal.
+SecurePay Solutions is an AI-driven, highly secure fintech platform built for individuals and small businesses. It combines robust cybersecurity with modern financial management tools, peer-to-peer payments, utility bill payments, multi-currency support, business invoicing & payroll, real-time threat monitoring, a developer API integration portal, and a **Flutter Cross-Platform Mobile Application (Android & iOS)**.
 
 ---
 
-## 🚀 Key Features
+## 📱 Flutter Mobile App (Android & iOS)
 
-### 1. 📱 Secure Mobile Wallet & P2P Payments
-- **Wallet Operations**: Instant deposit, withdrawal, and balance tracking.
-- **P2P Payments**: Instant peer-to-peer transfers with recipient search and STK Push support.
-- **Multi-Currency Support**: Switch between **KES**, **USD**, **EUR**, and **GBP** wallets with real-time FX rate conversion.
+The mobile application is located in the `mobile_app/` directory and supports both Android and iOS devices.
 
-### 2. ⚡ Utility & Bill Payments (`/frontend/pages/bills.html`)
-- **Electricity (KPLC)**: Prepaid token purchases & postpaid bill settlements with instant token reference generation.
-- **Internet & Fibre**: Pay Safaricom Home Fibre, Zuku, and Faiba JTL.
-- **Merchant Paybills & Tills**: Direct merchant payments via Paybill numbers and Buy Goods Till numbers.
-- **Airtime & Data**: Instant mobile recharge across Safaricom, Airtel, and Telkom networks.
+### Features Included in Mobile App:
+- 🔐 **Mobile Auth**: Secure login, registration, and biometric authentication (Touch ID / Face ID).
+- 💰 **Wallet & Multi-Currency**: Wallet balance overview with KES, USD, EUR, and GBP currency switcher.
+- ⚡ **Bill Payments**: KPLC electricity tokens, Safaricom Home Fibre, Paybill/Till merchant payments, and Airtime.
+- 💳 **Virtual Cards**: Manage virtual Visa & Mastercard debit cards.
+- 🤖 **AI Financial Advisor**: Personalized spending insights, budget progress, and automated savings rules.
+- 🏢 **Business Suite**: Invoice generator, bulk employee payroll disburser, and QuickBooks/Xero CSV exporter.
+- 🛡️ **Cybersecurity Shield**: Real-time security audit log stream, risk scoring, and E2E cryptographic payload signing.
+- 🔌 **Developer API**: Key manager, interactive REST sandbox runner, and POS checkout widget generator.
 
-### 3. 🤖 AI-Powered Financial Insights (`/frontend/pages/ai-insights.html`)
-- **Spending Analysis**: Category breakdown and high-spending anomaly alerts.
-- **AI Budget Recommendations**: Dynamic budget threshold optimization based on income & recurring bills.
-- **Automated Savings Engine**: Custom auto-save rules (transaction round-ups to nearest KES 100, payday salary percentages).
+### Mobile Build Commands:
+```bash
+cd mobile_app
 
-### 4. 🏢 Business Financial Suite (`/frontend/pages/business.html`)
-- **Digital Invoicing**: Create professional invoices, track status (Paid/Pending/Overdue), and send payment links.
-- **Instant Payroll Processing**: Manage employee rosters, calculate bulk salary payouts with tax deductions, and execute instant payouts.
-- **Accounting Software Export**: One-click export to **QuickBooks** and **Xero** compatible CSV and JSON formats.
+# Install dependencies
+flutter pub get
 
-### 5. 🛡️ Cybersecurity Layer (`/frontend/pages/security-center.html`)
-- **Real-Time Threat Monitoring**: Live security audit log stream tracking IP addresses, login locations, and risk scores.
-- **AI Fraud Detection**: Anomalous pattern flagging and high-risk transaction alerts.
-- **End-to-End Encryption**: Payload signing with cryptographic hashes (`AES-256-GCM` & SHA-256 signature verification).
-- **Biometric Authentication**: WebAuthn, Touch ID, and Face ID verification prompts for high-value transfers and payouts.
+# Run on connected Android / iOS device or emulator
+flutter run
 
-### 6. 🔌 Developer API Portal (`/frontend/pages/developer-api.html`)
-- **API Key Management**: Generate Live and Test API keys, set scope permissions, and perform secret key rotation.
-- **Interactive API Sandbox**: REST endpoint runner for testing payments, invoices, and webhook responses.
-- **Checkout Widget Generator**: Copy-and-paste JavaScript/HTML snippet for e-commerce stores and POS systems.
+# Build Android APK / App Bundle
+flutter build apk --release
+flutter build appbundle --release
+
+# Build iOS App (macOS required)
+flutter build ios --release
+```
+
+---
+
+## 🌐 Web App & Firebase Hosting
+
+- **Live Firebase Web App**: [https://securepay-fintech.web.app](https://securepay-fintech.web.app) / [https://securepay-fintech.firebaseapp.com](https://securepay-fintech.firebaseapp.com)
+
+### Firebase Hosting Commands:
+```bash
+# Install Firebase CLI
+npm install -g firebase-tools
+
+# Deploy database security rules & static hosting
+firebase deploy
+```
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Frontend**: HTML5, Vanilla CSS3 (Custom Design Tokens), Vanilla JavaScript (ES6+)
+- **Mobile App**: Flutter (Dart), Provider state management, Firebase Core, Firebase Auth, Cloud Firestore
+- **Web Frontend**: HTML5, Vanilla CSS3 (Custom Design Tokens), Vanilla JavaScript (ES6+)
 - **Backend & Serverless API**: Node.js Vercel Serverless Functions (`/api`), Firebase Admin SDK (`lib/firebaseAdmin.js`)
 - **Database & Hosting**: Firebase Firestore Database (`firestore.rules`), Firebase Hosting (`firebase.json`)
 - **Payment Gateway**: Safaricom Daraja M-PESA STK Push API (`lib/daraja.js`)
@@ -53,7 +67,15 @@ SecurePay Solutions is an AI-driven, highly secure fintech platform built for in
 
 ```
 SecurePay/
-├── index.html                   # Login Page
+├── mobile_app/                  # Flutter Cross-Platform Mobile Application (Android & iOS)
+│   ├── pubspec.yaml             # Flutter dependencies & project metadata
+│   └── lib/
+│       ├── main.dart            # Flutter entry point & theme provider
+│       ├── models/              # UserModel, TransactionModel, InvoiceModel, BillModel
+│       ├── services/            # AuthService, WalletService, AIService, SecurityService
+│       ├── theme/               # Dark fintech theme tokens & styles
+│       └── screens/             # Auth, Dashboard, SendMoney, Bills, Cards, AI, Business, Security, Developer API
+├── index.html                   # Web Login Page
 ├── firebase.json                # Firebase Hosting & Firestore rules configuration
 ├── firestore.rules              # Firestore Security & Role Access Rules
 ├── .firebaserc                  # Firebase Project Mapping (securepay-fintech)
@@ -70,43 +92,15 @@ SecurePay/
 │   ├── css/                      # Design Tokens, Components, App Shell & Layouts
 │   ├── js/
 │   │   ├── firebase-config.js   # Client-Side Firebase SDK & Firestore Sync Provider
-│   │   ├── api.js               # Central HTTP API Layer
+│   │   ├── api.js               # Central HTTP API Layer (Resilient Firebase & Client Fallback)
 │   │   ├── ai-engine.js         # AI Insights & Savings Rules Engine
 │   │   ├── business-engine.js   # Invoicing, Payroll & Accounting Export Engine
 │   │   ├── security-engine.js   # Threat Stream, Biometric Modal & Payload Signing
 │   │   ├── developer-engine.js  # API Keys, Endpoint Runner & POS Widget
 │   │   ├── app-shell.js         # Shared Navigation & Sidebar Component
 │   │   └── ui.js                # UI Modals & Toast Notification System
-│   └── pages/
-│       ├── dashboard.html       # Overview & Quick Actions
-│       ├── send-money.html      # P2P Transfers
-│       ├── bills.html           # Utility, Internet, Paybill & Airtime
-│       ├── cards.html           # Virtual Cards & Multi-Currency Wallets
-│       ├── ai-insights.html     # AI Insights & Smart Savings Rules
-│       ├── business.html        # Invoicing, Bulk Payroll & QuickBooks/Xero Export
-│       ├── security-center.html # Threat Monitor, Fraud Alerts & Biometric Test
-│       ├── developer-api.html   # Developer API Keys & POS Integration Snippets
-│       ├── transactions.html    # Full Transaction Ledger
-│       ├── profile.html         # User Profile & KYC Status
-│       └── settings.html        # 2FA & Security Preferences
+│   └── pages/                   # Dashboard, SendMoney, Bills, Cards, AI, Business, Security, Developer API
 ```
-
----
-
-## ⚡ Firebase Deployment
-
-1. **Install Firebase CLI**:
-   ```bash
-   npm install -g firebase-tools
-   ```
-2. **Login to Firebase**:
-   ```bash
-   firebase login
-   ```
-3. **Deploy Database Rules & Hosting**:
-   ```bash
-   firebase deploy
-   ```
 
 ---
 
