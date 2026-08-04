@@ -10,10 +10,12 @@ const UI = (() => {
     let container;
 
     function init() {
-      if (document.getElementById('toast-container')) return;
-      container = document.createElement('div');
-      container.id = 'toast-container';
-      document.body.appendChild(container);
+      container = document.getElementById('toast-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+      }
     }
 
     const icons = {

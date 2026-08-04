@@ -274,8 +274,8 @@
         password:  document.getElementById('password').value
       });
 
-      UI.Toast.success('Account created!', 'Redirecting to login...');
-      setTimeout(() => { window.location.href = '../../index.html'; }, 1500);
+      UI.Toast.success('Account created!', 'Redirecting to your wallet dashboard...');
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 1200);
 
     } catch (err) {
       UI.Btn.reset(regBtn);
