@@ -241,6 +241,31 @@ AppShell.render({ title: 'Settings', breadcrumb: 'Security & Settings' });
           </div>
         </div>
 
+        <!-- Biometrics & Face ID Enrollment Card -->
+        <div class="card" style="margin-bottom:var(--space-5);">
+          <div class="settings-section" style="margin-bottom:0;">
+            <div class="settings-section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 0 0-10 10c0 5.52 4.48 10 10 10s10-4.48 10-10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="M12 6a6 6 0 0 0-6 6c0 3.31 2.69 6 6 6s6-2.69 6-6a6 6 0 0 0-6-6z"/></svg>
+              Biometrics & Face ID
+            </div>
+            <div class="settings-list">
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <div class="settings-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
+                  <div>
+                    <div class="settings-row-title">Touch ID / Face ID Authorization</div>
+                    <div class="settings-row-desc">Require hardware biometric scan for P2P transfers</div>
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="bio-enroll-toggle" checked onchange="UI.Toast.success('Biometrics Updated', this.checked ? 'Touch ID / Face ID enrolled for payouts.' : 'Biometric authorization disabled.')" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Active Sessions -->
         <div class="card">
           <div class="settings-section" style="margin-bottom:0;">

@@ -174,13 +174,38 @@ AppShell.render({ title: 'Send Money', breadcrumb: 'Send Money' });
         </div>
       </div>
 
-      <!-- Right: Info Panel -->
+      <!-- Right: Info Panel & Saved Beneficiaries -->
       <div>
         <!-- Wallet Balance -->
         <div class="card" style="margin-bottom:var(--space-5);">
           <div class="card-title">Your Balance</div>
           <div style="font-size:var(--font-size-3xl);font-weight:700;color:var(--primary);margin:var(--space-3) 0;" id="sidebar-balance">—</div>
           <div style="font-size:var(--font-size-xs);color:var(--gray-400);">Available to send</div>
+        </div>
+
+        <!-- Saved Beneficiaries Management Card -->
+        <div class="card" style="margin-bottom:var(--space-5);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3);">
+            <div class="card-title">Saved Beneficiaries</div>
+            <button id="btn-add-beneficiary" class="btn btn-outline btn-sm">+ Add</button>
+          </div>
+
+          <div id="saved-beneficiaries-list" style="display:flex; flex-direction:column; gap:0.5rem;">
+            <div style="padding:0.5rem; border:1px solid var(--gray-200); border-radius:var(--radius-md); display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-weight:600; font-size:0.85rem;">Sarah Ochieng</div>
+                <div style="font-size:0.75rem; color:var(--gray-400);">sarah@securepay.co.ke • M-Pesa</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="selectBeneficiary('sarah@securepay.co.ke')" style="color:var(--primary);">Use</button>
+            </div>
+            <div style="padding:0.5rem; border:1px solid var(--gray-200); border-radius:var(--radius-md); display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-weight:600; font-size:0.85rem;">David Mwangi</div>
+                <div style="font-size:0.75rem; color:var(--gray-400);">david@securepay.co.ke • KCB Bank</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="selectBeneficiary('david@securepay.co.ke')" style="color:var(--primary);">Use</button>
+            </div>
+          </div>
         </div>
 
         <!-- Tips -->
@@ -329,6 +354,30 @@ AppShell.render({ title: 'Send Money', breadcrumb: 'Send Money' });
     document.getElementById('description').value = '';
     document.getElementById('amount').value = '';
     goToStep(1);
+  });
+
+  window.selectBeneficiary = (email) => {
+    document.getElementById('recipient-email').value = email;
+    UI.Toast.info('Beneficiary Selected', `Selected ${email}`);
+  };
+
+  document.getElementById('btn-add-beneficiary')?.addEventListener('click', () => {
+    const name = prompt("Enter Beneficiary Name:", "John Kamau");
+    const email = prompt("Enter Beneficiary Email or Phone:", "john@securepay.co.ke");
+    if (name && email) {
+      const list = document.getElementById('saved-beneficiaries-list');
+      const item = document.createElement('div');
+      item.style.cssText = "padding:0.5rem; border:1px solid var(--gray-200); border-radius:var(--radius-md); display:flex; justify-content:space-between; align-items:center;";
+      item.innerHTML = `
+        <div>
+          <div style="font-weight:600; font-size:0.85rem;">${name}</div>
+          <div style="font-size:0.75rem; color:var(--gray-400);">${email} • Added</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="selectBeneficiary('${email}')" style="color:var(--primary);">Use</button>
+      `;
+      list.prepend(item);
+      UI.Toast.success('Beneficiary Added', `${name} saved to your beneficiaries list.`);
+    }
   });
 
 })();

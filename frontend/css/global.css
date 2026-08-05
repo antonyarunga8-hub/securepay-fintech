@@ -116,9 +116,32 @@ h1, h2, h3, h4, h5, h6 {
 ::selection { background: var(--primary-light); color: var(--primary-dark); }
 
 /* ============================================
-   Focus Visible
+   Focus Visible & Mobile Responsiveness
    ============================================ */
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+body {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 14px;
+  }
+  .app-shell {
+    overflow-x: hidden;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .card {
+    padding: 1rem !important;
+  }
+}
+

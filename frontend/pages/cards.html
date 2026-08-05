@@ -154,10 +154,10 @@ setTimeout(() => {
       </div>
 
       <!-- Add Card -->
-      <div class="payment-card add-card" onclick="UI.Toast.info('Coming Soon','Virtual card creation coming in v2.0.')">
+      <div class="payment-card add-card" onclick="linkNewCardModal()">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
-        <span style="font-weight:600;">Add New Card</span>
-        <span style="font-size:var(--font-size-xs);text-align:center;">Virtual or physical card</span>
+        <span style="font-weight:600;">Link New Card 💳</span>
+        <span style="font-size:var(--font-size-xs);text-align:center;">Virtual, Debit or Credit card</span>
       </div>
     </div>
 
@@ -226,6 +226,16 @@ setTimeout(() => {
 
 function selectCard(type) {
   UI.Toast.info('Card Selected', type === 'visa' ? 'Visa •••• 7891 selected.' : 'Mastercard •••• 3302 selected.');
+}
+
+function linkNewCardModal() {
+  const cardNo = prompt("Enter 16-Digit Card Number:", "4242424242429918");
+  const exp = prompt("Enter Expiry Date (MM/YY):", "08/29");
+  const name = prompt("Enter Cardholder Full Name:", "Antony Arunga");
+  if (cardNo && exp && name) {
+    const last4 = cardNo.slice(-4);
+    UI.Toast.success('Card Linked & Tokenized', `Card ending in •••• ${last4} linked successfully with 3D Secure.`);
+  }
 }
 </script>
 </body>

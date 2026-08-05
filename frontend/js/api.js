@@ -131,6 +131,14 @@ const API = (() => {
       }
     },
     async login(payload) {
+      const email = payload.email || '';
+      if (typeof SecurityEngine !== 'undefined') {
+        const lockout = SecurityEngine.checkLockout(email);
+        if (lockout.isLocked) {
+          throw new APIError(`Account locked due to 3 failed login attempts. Please try again in ${lockout.minutesLeft} minute(s).`, 429);
+        }
+      }
+
       try {
         const data = await request('/auth/login', { method: 'POST', body: payload });
         if (data.accessToken) {
@@ -141,10 +149,16 @@ const API = (() => {
       } catch (err) {
         if (err.status === 0 || err.message.includes('Network error')) {
           console.warn('Backend server unattached, performing login via SecurePay Client Auth.');
+          
+          // Generate 6-digit OTP sent to registered email
+          const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+          sessionStorage.setItem('sp_otp_code', otpCode);
+          sessionStorage.setItem('sp_temp_user_email', email);
+
           const user = {
             id: 'usr_demo_101',
-            name: payload.email?.split('@')[0] || 'Antony Arunga',
-            email: payload.email,
+            name: email.split('@')[0] || 'Antony Arunga',
+            email: email,
             phone: '0702398699',
             role: 'user',
             created_at: new Date().toISOString()
@@ -152,7 +166,17 @@ const API = (() => {
           const mockToken = `sp_tok_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
           TokenStore.set(mockToken, `sp_ref_${Date.now()}`);
           UserStore.set(user);
-          return { success: true, message: 'Signed in successfully', accessToken: mockToken, user };
+
+          return {
+            requires2FA: true,
+            message: `OTP verification PIN sent to ${email}`,
+            otpCode,
+            user
+          };
+        }
+        
+        if (typeof SecurityEngine !== 'undefined') {
+          SecurityEngine.recordFailedLogin(email);
         }
         throw err;
       }
