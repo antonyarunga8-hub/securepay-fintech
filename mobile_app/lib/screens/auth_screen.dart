@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
+import 'otp_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({Key? key}) : super(key: key);
@@ -26,7 +27,13 @@ class _AuthScreenState extends State<AuthScreen> {
     } else {
       await auth.login(emailCtrl.text, passCtrl.text);
     }
-    if (mounted) setState(() => isLoading = false);
+    if (mounted) {
+      setState(() => isLoading = false);
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => OtpVerificationScreen(email: emailCtrl.text)),
+      );
+    }
   }
 
   @override

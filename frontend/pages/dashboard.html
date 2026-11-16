@@ -14,6 +14,7 @@
 <div id="toast-container"></div>
 
 <!-- Scripts: API + UI first, then shell, then page logic -->
+<script src="../js/security-engine.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/validation.js"></script>
 <script src="../js/ui.js"></script>
@@ -42,9 +43,15 @@ AppShell.render({ title: 'Dashboard', breadcrumb: 'Overview' });
             </svg>
             Send Money
           </a>
-          <button class="balance-action-btn outline" onclick="UI.Toast.info('Coming soon','Request money feature is coming in the next release.')">
+          <button class="balance-action-btn outline" onclick="openDepositModal()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            + Top Up / Deposit
+          </button>
+          <button class="balance-action-btn outline" onclick="UI.Toast.info('Coming soon','Request money feature is coming in the next release.')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
             Request
           </button>
@@ -117,6 +124,12 @@ AppShell.render({ title: 'Dashboard', breadcrumb: 'Overview' });
           </div>
           <span class="quick-action-label">Send</span>
         </a>
+        <div class="quick-action-item" onclick="openDepositModal()">
+          <div class="quick-action-icon" style="background: #e0f2fe; color: #0284c7;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <span class="quick-action-label">Deposit</span>
+        </div>
         <a href="transactions.html" class="quick-action-item">
           <div class="quick-action-icon" style="background: var(--success-light); color: var(--success);">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.32"/></svg>
@@ -268,6 +281,39 @@ AppShell.render({ title: 'Dashboard', breadcrumb: 'Overview' });
       `;
     }).join('');
   }
+
+  window.openDepositModal = async () => {
+    const method = prompt("Select Top-Up Method:\n1. M-Pesa Express (STK Push)\n2. Linked Card\n3. Bank Transfer\nEnter 1, 2, or 3:", "1");
+    if (!method) return;
+
+    let phoneOrCard = "0702398699";
+    if (method === "1") {
+      phoneOrCard = prompt("Enter M-Pesa Phone Number:", "0702398699") || "0702398699";
+    } else if (method === "2") {
+      phoneOrCard = prompt("Enter Card Last 4 Digits:", "7891") || "7891";
+    }
+
+    const amountStr = prompt("Enter Deposit Amount in KES:", "5000");
+    const amount = parseFloat(amountStr);
+    if (!amount || isNaN(amount) || amount <= 0) {
+      UI.Toast.error("Invalid Amount", "Please enter a valid deposit amount.");
+      return;
+    }
+
+    UI.Toast.info("Processing Deposit", method === "1" ? `Sending M-Pesa STK push to ${phoneOrCard}...` : "Contacting payment gateway...");
+
+    try {
+      const res = await API.Wallet.deposit({ amount, method: method === "1" ? "MPESA" : method === "2" ? "CARD" : "BANK", account: phoneOrCard });
+      if (typeof SecurityEngine !== 'undefined') {
+        SecurityEngine.addAuditLog('WALLET_DEPOSIT', `Wallet deposit of KES ${amount.toLocaleString()} completed via ${method === '1' ? 'M-Pesa' : 'Card'}`, 5, 'INFO');
+      }
+      UI.Toast.success("Deposit Successful", `KES ${amount.toLocaleString()} added to your wallet!`);
+      document.getElementById('balance-val').textContent = UI.Format.currency(res.balance);
+      setTimeout(() => location.reload(), 1200);
+    } catch (err) {
+      UI.Toast.error("Deposit Failed", err.message || "Failed to process deposit.");
+    }
+  };
 
 })();
 </script>

@@ -13,6 +13,7 @@
 <body class="app-shell">
 
 <div id="toast-container"></div>
+<script src="../js/security-engine.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/validation.js"></script>
 <script src="../js/ui.js"></script>
@@ -330,6 +331,20 @@ AppShell.render({ title: 'Send Money', breadcrumb: 'Send Money' });
     UI.Btn.setLoading(btn, 'Sending...');
 
     try {
+      if (typeof SecurityEngine !== 'undefined') {
+        const fraudCheck = SecurityEngine.evaluateFraudRisk({ amount, recipient: recipientEmail });
+        if (fraudCheck.decision === 'BLOCK') {
+          throw new Error('Transaction blocked by AI Fraud Detection Engine (High Risk Anomaly).');
+        }
+        if (fraudCheck.decision === 'REQUIRE_BIOMETRIC_AND_OTP') {
+          UI.Toast.info('Biometric Verification', 'High-value transaction requires Touch ID / Face ID verification.');
+          const verified = await SecurityEngine.promptBiometricChallenge();
+          if (!verified) {
+            throw new Error('Biometric confirmation failed. Transaction cancelled for your security.');
+          }
+        }
+      }
+
       await API.Transactions.send({ recipient_email: recipientEmail, amount, description });
 
       // Success
